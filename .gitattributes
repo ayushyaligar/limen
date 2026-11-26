@@ -1,0 +1,14 @@
+# Store text files with LF line endings in the repo, on every OS.
+# Scripts and configs run inside Linux containers / CI, where CRLF breaks them.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch.
+*.png binary
+*.jpg binary
+*.ico binary
+*.parquet binary
