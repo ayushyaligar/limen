@@ -1,0 +1,17 @@
+# One Greenhouse board slug per line. Engineering-heavy companies
+# with offices in our v1 countries. Lines starting with # are ignored.
+stripe
+airbnb
+datadog
+cloudflare
+gitlab
+figma
+databricks
+mongodb
+elastic
+twilio
+dropbox
+okta
+pinterest
+reddit
+coinbase

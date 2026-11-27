@@ -14,8 +14,6 @@ services:
     volumes:
       # Named volume: data survives `docker compose down` (but not `down -v`).
       - limen_pgdata:/var/lib/postgresql/data
-      # Every .sql file here runs ONCE, only when the volume is first created.
-      - ./db/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
