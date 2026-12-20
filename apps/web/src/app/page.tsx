@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { SystemStatus } from "@/components/SystemStatus";
 
 // Server Component (no "use client"): static shell, rendered on the server.
@@ -17,6 +19,12 @@ export default function Home() {
         </p>
       </div>
       <SystemStatus />
+      <Link
+        href="/map"
+        className="relative rounded-full bg-amber-300/90 px-6 py-2.5 font-medium text-[#0b0a1a] transition-transform hover:-translate-y-0.5"
+      >
+        Open the world map →
+      </Link>
       <p className="relative font-mono text-xs text-white/40">Phase 0 · app shell</p>
     </main>
   );
