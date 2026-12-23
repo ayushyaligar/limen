@@ -27,6 +27,9 @@ $Log = Join-Path $LogDir ("daily-{0}.log" -f (Get-Date -Format "yyyy-MM-dd"))
 # Python output in UTF-8, so company names with accents don't break the log.
 $env:PYTHONUTF8 = "1"
 $env:PYTHONIOENCODING = "utf-8"
+# Print each line as it happens. When output goes to a pipe (as here) rather
+# than a terminal, Python otherwise buffers it and shows everything at the end.
+$env:PYTHONUNBUFFERED = "1"
 
 function Write-Log([string]$Message) {
     $line = "{0}  {1}" -f (Get-Date -Format "HH:mm:ss"), $Message
