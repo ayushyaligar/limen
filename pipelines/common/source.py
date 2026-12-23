@@ -1,0 +1,30 @@
+"""What an adapter must provide, so the shared fetch and load code can run it."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import httpx
+
+from pipelines.common.model import Place, Posting
+
+
+@dataclass(frozen=True)
+class Source:
+    # Used as job_postings.source, companies.ats and the raw folder name.
+    name: str
+    # Download one company's board. Return {"jobs": [...], ...} exactly as
+    # received (wrapped in a dict if the API returns a bare list), or None if
+    # the company has no board on this platform.
+    fetch_board: Callable[[httpx.Client, str], dict | None]
+    # Translate one raw job.
+    to_posting: Callable[[dict], Posting]
+    to_places: Callable[[dict], list[Place]]
+    # Display name for the company, from the payload if it has one.
+    company_name: Callable[[dict, str], str]
+
+
+def title_from_slug(slug: str) -> str:
+    """'safety-culture' -> 'Safety Culture'. For platforms that don't send a name."""
+    return " ".join(part.capitalize() for part in slug.replace("_", "-").split("-"))

@@ -1,7 +1,7 @@
 import gzip
 import json
 
-from pipelines.greenhouse.fetch import load_slugs, save_raw
+from pipelines.common.fetch import load_slugs, save_raw
 
 
 def test_load_slugs_skips_comments_and_blanks(tmp_path):

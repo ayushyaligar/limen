@@ -1,29 +1,17 @@
-"""Stage 2a: turn one raw Greenhouse job into clean records (pure, no I/O)."""
+"""Greenhouse adapter: turn one raw Greenhouse job into clean records (pure, no I/O)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import datetime
 
 from pipelines.common.geo import Place, resolve_location
+from pipelines.common.model import Posting
 from pipelines.common.roles import is_tech_title
+from pipelines.common.source import Source
 from pipelines.common.text import html_to_text
+from pipelines.greenhouse.fetch import fetch_board
 
-SOURCE = "greenhouse"
-
-
-@dataclass(frozen=True)
-class Posting:
-    source: str
-    source_id: str
-    raw_title: str
-    department: str | None
-    raw_location: str | None
-    url: str | None
-    description_text: str
-    first_published_at: datetime | None
-    source_updated_at: datetime | None
-    is_tech: bool
+NAME = "greenhouse"
 
 
 def _parse_ts(value: str | None) -> datetime | None:
@@ -33,7 +21,7 @@ def _parse_ts(value: str | None) -> datetime | None:
 def to_posting(job: dict) -> Posting:
     departments = [d["name"] for d in job.get("departments") or [] if d.get("name")]
     return Posting(
-        source=SOURCE,
+        source=NAME,
         source_id=str(job["id"]),
         raw_title=job["title"].strip(),
         department=departments[0] if departments else None,
@@ -63,3 +51,17 @@ def to_places(job: dict) -> list[Place]:
     if not places:
         places = [Place(raw or "", None, None, False)]
     return places
+
+
+def company_name(payload: dict, slug: str) -> str:
+    jobs = payload.get("jobs") or []
+    return jobs[0].get("company_name", slug) if jobs else slug
+
+
+SOURCE = Source(
+    name=NAME,
+    fetch_board=fetch_board,
+    to_posting=to_posting,
+    to_places=to_places,
+    company_name=company_name,
+)

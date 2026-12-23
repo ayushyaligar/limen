@@ -31,6 +31,7 @@ COUNTRIES: dict[str, str] = {
     "deutschland": "DE",
     "netherlands": "NL",
     "the netherlands": "NL",
+    "nederland": "NL",
     "holland": "NL",
     "ireland": "IE",
     "australia": "AU",
@@ -279,3 +280,34 @@ def resolve_location(raw: str | None) -> list[Place]:
                 if place not in places:
                     places.append(place)
     return places
+
+
+def country_code(value: str | None) -> str | None:
+    """'Germany', 'germany', 'DE' or 'de' -> 'DE'. Unknown -> None (never a guess)."""
+    if not value:
+        return None
+    norm = _norm(value)
+    if norm in COUNTRIES:
+        return COUNTRIES[norm]
+    if len(norm) == 2 and norm.isalpha():
+        return norm.upper()
+    return None
+
+
+def structured_place(
+    city: str | None, country: str | None, raw: str, is_remote: bool = False
+) -> Place | None:
+    """Build a Place from fields a source already separates (city, country).
+
+    The city is mapped to our canonical spelling when we know it (Bangalore ->
+    Bengaluru), and can fill in a missing country. Returns None if neither
+    field tells us anything.
+    """
+    code = country_code(country)
+    known = CITIES.get(_norm(city)) if city else None
+    if known:
+        name, city_country = known
+        return Place(raw, name, code or city_country, is_remote)
+    if code:
+        return Place(raw, city.strip() if city else None, code, is_remote)
+    return None

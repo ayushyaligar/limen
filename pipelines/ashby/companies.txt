@@ -1,0 +1,24 @@
+# One Ashby board slug per line. Lines starting with # are ignored.
+# Added 23 Dec from the probe (data/probe/2026-12-23.json).
+helsing        # DE 62, GB 20, US 19 (also on Greenhouse: Ashby chosen, it carries salaries)
+xero           # CA 22, AU 18, NZ 15
+airwallex      # SG 67, US 51, AU 13
+n8n            # DE, NL, IE, GB + Europe-wide remote
+elevenlabs     # GB 22, US 13, NL 9, IE 8
+getyourguide   # DE 10
+parloa         # DE 6
+babbel         # DE 6
+moss           # DE 3
+deepl          # GB, DE, NL
+mollie         # NL 3
+bitvavo        # NL (locations not parsed yet)
+notion         # US 30, IE 5
+plaid          # US 51
+linear         # US 7
+supabase       # mostly "remote", no country
+zip            # US 18, CA 4
+tracksuit      # NZ 2, AU 1
+lightspeed     # US 7
+synthesia      # GB, US
+posthog        # GB, US
+pleo           # GB

@@ -1,5 +1,8 @@
-# One Greenhouse board slug per line. Engineering-heavy companies
-# with offices in our v1 countries. Lines starting with # are ignored.
+# One Greenhouse board slug per line. Lines starting with # are ignored.
+# A company must appear in only ONE source's list (see test_companies.py),
+# or its jobs would be counted twice.
+
+# --- original 15 (27 Nov)
 stripe
 airbnb
 datadog
@@ -15,3 +18,23 @@ okta
 pinterest
 reddit
 coinbase
+
+# --- added 23 Dec from the probe (data/probe/2026-12-23.json)
+celonis        # DE 33, US 38, GB 12
+adyen          # NL 14, US 28
+intercom       # IE 20, GB 19, DE 8
+deliveroo      # GB 40
+monzo          # GB 15
+gocardless     # GB 5
+hellofresh     # DE, AU, NZ, NL (small)
+staffbase      # DE 4
+solarisbank    # DE 4
+contentful     # DE, GB
+commercetools  # US, GB
+catawiki       # NL
+cultureamp     # AU 4
+buildkite      # AU, US
+octopusdeploy  # AU 2
+eucalyptus     # GB 8 (ashby board is empty)
+vercel         # US 29 (ashby board is empty)
+wolt           # GB, DE

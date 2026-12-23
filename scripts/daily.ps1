@@ -49,13 +49,26 @@ function Invoke-Logged([string]$Exe, [string[]]$Arguments) {
     return $code
 }
 
+# Is the Docker engine answering? `docker info` can hang (not fail) while
+# Docker Desktop is half-started or the laptop is waking up, so it gets
+# 20 seconds and is then treated as "not running".
 function Test-Docker {
-    $previous = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    docker info *> $null
-    $ok = ($LASTEXITCODE -eq 0)
-    $ErrorActionPreference = $previous
-    return $ok
+    $out = [System.IO.Path]::GetTempFileName()
+    $err = [System.IO.Path]::GetTempFileName()
+    try {
+        $p = Start-Process -FilePath "docker" -ArgumentList "info" -NoNewWindow -PassThru `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+        if (-not $p.WaitForExit(20000)) {
+            $p.Kill()
+            Write-Log "docker info timed out after 20 s"
+            return $false
+        }
+        return ($p.ExitCode -eq 0)
+    } catch {
+        return $false
+    } finally {
+        Remove-Item $out, $err -ErrorAction SilentlyContinue
+    }
 }
 
 function Start-DockerIfNeeded {
@@ -93,13 +106,14 @@ Write-Log "=== Limen daily refresh ==="
 $exitCode = 0
 try {
     if (-not (Test-Path $Python)) { throw "Python venv not found at $Python" }
+    Write-Log "Checking Docker"
     Start-DockerIfNeeded
     Wait-Database
 
     Push-Location $Repo
     try {
         Write-Log "Fetch"
-        $fetch = Invoke-Logged $Python @("-m", "pipelines.greenhouse.fetch")
+        $fetch = Invoke-Logged $Python @("-m", "pipelines.run", "fetch")
         if ($fetch -ne 0) {
             # Some boards failed; the loader only loads the ones that worked.
             Write-Log "WARNING: fetch exit code $fetch (some boards failed); loading the rest"
@@ -107,7 +121,7 @@ try {
         }
 
         Write-Log "Load"
-        $load = Invoke-Logged $Python @("-m", "pipelines.greenhouse.load")
+        $load = Invoke-Logged $Python @("-m", "pipelines.run", "load")
         if ($load -ne 0) { throw "load failed with exit code $load" }
     } finally { Pop-Location }
 

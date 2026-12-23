@@ -1,0 +1,156 @@
+"""Stage 2, shared by every source: load one day's raw snapshot into Postgres.
+
+Re-runnable: loading the same day twice gives the same database. The
+snapshot time comes from the fetch manifest, not from "now", so results
+don't depend on when you happen to run the loader.
+
+Speed: each company is loaded with a handful of batched statements instead
+of three queries per job. psycopg's executemany() sends a whole batch in one
+pipelined round trip, which is what took the loader from minutes to seconds.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+from datetime import datetime
+from pathlib import Path
+
+import psycopg
+
+from pipelines.common.fetch import raw_dir
+from pipelines.common.source import Source
+
+UPSERT_COMPANY = """
+INSERT INTO companies (name, ats, board_slug, last_fetched_at)
+VALUES (%(name)s, %(ats)s, %(slug)s, %(ts)s)
+ON CONFLICT (ats, board_slug) DO UPDATE SET
+    name = EXCLUDED.name,
+    last_fetched_at = GREATEST(companies.last_fetched_at, EXCLUDED.last_fetched_at)
+RETURNING id
+"""
+
+UPSERT_POSTING = """
+INSERT INTO job_postings (
+    source, source_id, company_id, raw_title, department, raw_location, url,
+    description_text, first_published_at, source_updated_at, is_tech,
+    salary_min, salary_max, salary_currency, salary_period, salary_source,
+    first_seen_at, last_seen_at
+) VALUES (
+    %(source)s, %(source_id)s, %(company_id)s, %(raw_title)s, %(department)s,
+    %(raw_location)s, %(url)s, %(description_text)s, %(first_published_at)s,
+    %(source_updated_at)s, %(is_tech)s,
+    %(salary_min)s, %(salary_max)s, %(salary_currency)s, %(salary_period)s, %(salary_source)s,
+    %(ts)s, %(ts)s
+)
+ON CONFLICT (source, source_id) DO UPDATE SET
+    company_id = EXCLUDED.company_id,
+    raw_title = EXCLUDED.raw_title,
+    department = EXCLUDED.department,
+    raw_location = EXCLUDED.raw_location,
+    url = EXCLUDED.url,
+    description_text = EXCLUDED.description_text,
+    first_published_at = EXCLUDED.first_published_at,
+    source_updated_at = EXCLUDED.source_updated_at,
+    is_tech = EXCLUDED.is_tech,
+    salary_min = EXCLUDED.salary_min,
+    salary_max = EXCLUDED.salary_max,
+    salary_currency = EXCLUDED.salary_currency,
+    salary_period = EXCLUDED.salary_period,
+    salary_source = EXCLUDED.salary_source,
+    first_seen_at = LEAST(job_postings.first_seen_at, EXCLUDED.first_seen_at),
+    last_seen_at = GREATEST(job_postings.last_seen_at, EXCLUDED.last_seen_at)
+"""
+
+# Active = seen in the company's most recent snapshot.
+REFRESH_ACTIVE = """
+UPDATE job_postings jp
+SET is_active = (jp.last_seen_at >= c.last_fetched_at)
+FROM companies c
+WHERE jp.company_id = c.id AND c.id = %(company_id)s
+"""
+
+
+def snapshot_dir(source: Source, date: str | None = None) -> Path | None:
+    """The given day's snapshot, or the latest one on disk (None if there are none)."""
+    root = raw_dir(source.name)
+    if date:
+        return root / date
+    if not root.exists():
+        return None
+    days = sorted(p for p in root.iterdir() if (p / "_manifest.json").exists())
+    return days[-1] if days else None
+
+
+def load_company(
+    conn: psycopg.Connection, source: Source, path: Path, ts: datetime
+) -> tuple[int, int]:
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        payload = json.load(fh)
+    jobs = payload.get("jobs", [])
+    slug = path.name.removesuffix(".json.gz")
+
+    # Translate first, outside the transaction: a bad record fails fast.
+    postings = [source.to_posting(job) for job in jobs]
+    places = [source.to_places(job) for job in jobs]
+    # A board can list the same job twice; keep the last copy.
+    unique = {p.source_id: (p, pl) for p, pl in zip(postings, places, strict=True)}
+
+    with conn.transaction():
+        company_id = conn.execute(
+            UPSERT_COMPANY,
+            {
+                "name": source.company_name(payload, slug),
+                "ats": source.name,
+                "slug": slug,
+                "ts": ts,
+            },
+        ).fetchone()[0]
+
+        with conn.cursor() as cur:
+            cur.executemany(
+                UPSERT_POSTING,
+                [{**p.__dict__, "company_id": company_id, "ts": ts} for p, _ in unique.values()],
+            )
+            # One query to learn the database ids of everything we just wrote.
+            ids = dict(
+                cur.execute(
+                    "SELECT source_id, id FROM job_postings"
+                    " WHERE source = %s AND source_id = ANY(%s)",
+                    (source.name, list(unique)),
+                ).fetchall()
+            )
+            # Locations are fully derived from the raw job: replace, don't merge.
+            cur.execute(
+                "DELETE FROM posting_locations WHERE posting_id = ANY(%s)", (list(ids.values()),)
+            )
+            cur.executemany(
+                "INSERT INTO posting_locations"
+                " (posting_id, position, raw_part, city, country_code, is_remote)"
+                " VALUES (%s, %s, %s, %s, %s, %s)",
+                [
+                    (ids[sid], i, pl.raw_part, pl.city, pl.country_code, pl.is_remote)
+                    for sid, (_, places_) in unique.items()
+                    for i, pl in enumerate(places_)
+                ],
+            )
+        conn.execute(REFRESH_ACTIVE, {"company_id": company_id})
+    return len(unique), sum(p.is_tech for p, _ in unique.values())
+
+
+def run_load(conn: psycopg.Connection, source: Source, date: str | None = None) -> tuple[int, int]:
+    """Load one source's snapshot. Returns (jobs, tech jobs)."""
+    day = snapshot_dir(source, date)
+    if day is None or not (day / "_manifest.json").exists():
+        print(f"[{source.name}] no snapshot to load")
+        return 0, 0
+    manifest = json.loads((day / "_manifest.json").read_text(encoding="utf-8"))
+    ts = datetime.fromisoformat(manifest["started_at"])
+    # Only boards that fetched successfully; a failed fetch must not mark jobs inactive.
+    total = total_tech = 0
+    for slug in sorted(manifest["ok"]):
+        n, tech = load_company(conn, source, day / f"{slug}.json.gz", ts)
+        total, total_tech = total + n, total_tech + tech
+        print(f"[{source.name}] {slug:<16} {n:>5} jobs  {tech:>5} tech")
+    print(f"[{source.name}] loaded {day.name}: {total} jobs ({total_tech} tech)")
+    return total, total_tech

@@ -1,0 +1,5 @@
+# One Lever board slug per line. Lines starting with # are ignored.
+# Added 23 Dec from the probe (data/probe/2026-12-23.json).
+palantir       # US 151, GB 26
+mable          # AU 6
+# spotify: empty on both the global and EU hosts (23 Dec); probably no longer on Lever
