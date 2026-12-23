@@ -22,6 +22,9 @@ what it takes to get there.
   Tech roles are picked out by job title.
 - **History.** Every posting has `first_seen_at` / `last_seen_at`, so jobs
   opening and closing over time become the demand signal for Phase 2.
+- **Pay ranges.** Every range a posting publishes (platform field, pay box or
+  prose), with its currency, period, country, and base or on-target. See
+  `python -m pipelines.profile_salary`.
 - **Countries API.** `GET /countries/summary` returns, per country, tech
   openings, *weighted demand* (a job open in 15 countries counts 1/15 in
   each), hiring companies, remote share and recent postings.
@@ -33,8 +36,10 @@ what it takes to get there.
 
 - It tracks **openings at the companies it follows** (58 today), not every
   job in a country. The UI says so.
-- Salaries: only where postings publish them (Lever and Ashby often do;
-  Greenhouse rarely).
+- Salaries: only where postings publish them, about half of tech postings.
+  That is 84% in the US and 66% in Canada, but under 20% in the UK, Germany,
+  Ireland, the Netherlands, Singapore and Australia. Countries without enough
+  salaries will say "not enough data" instead of showing a guess.
 - Map borders come from Natural Earth and do not yet show India's official
   boundary in Kashmir. This must be fixed before any public launch.
 
@@ -47,7 +52,7 @@ Company job boards (Greenhouse · Lever · Ashby)
 data/raw/<source>/<date>/<company>.json.gz   (kept forever, re-runnable)
    │  pipelines/common/      shared: clean text, resolve locations, tech filter
    ▼
-PostgreSQL + pgvector (Docker)   companies · job_postings · posting_locations
+PostgreSQL + pgvector (Docker)   companies · job_postings · posting_locations · posting_salaries
    │  apps/api/              FastAPI
    ▼
 Next.js (apps/web)               World Puzzle map
@@ -94,7 +99,7 @@ npm run dev                             # then open http://localhost:3000/map
 ```
 
 **Daily refresh:** `scripts\register-daily-task.ps1` registers a Windows
-scheduled task that runs `scripts\daily.ps1` (fetch + load) every evening and
+scheduled task that runs `scripts\daily.ps1` (fetch + migrate + load) every evening and
 catches up if the laptop was off.
 
 **Find new companies:** add slugs to `pipelines/candidates.txt` and run

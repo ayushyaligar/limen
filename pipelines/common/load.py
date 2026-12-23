@@ -19,6 +19,7 @@ from pathlib import Path
 import psycopg
 
 from pipelines.common.fetch import raw_dir
+from pipelines.common.pay import extract_pays
 from pipelines.common.source import Source
 
 UPSERT_COMPANY = """
@@ -62,6 +63,16 @@ ON CONFLICT (source, source_id) DO UPDATE SET
     last_seen_at = GREATEST(job_postings.last_seen_at, EXCLUDED.last_seen_at)
 """
 
+INSERT_SALARY = """
+INSERT INTO posting_salaries (
+    posting_id, position, country_code, low, high, currency, period,
+    period_is_inferred, kind, origin, label
+) VALUES (
+    %(posting_id)s, %(position)s, %(country_code)s, %(low)s, %(high)s, %(currency)s,
+    %(period)s, %(period_is_inferred)s, %(kind)s, %(origin)s, NULLIF(%(label)s, '')
+)
+"""
+
 # Active = seen in the company's most recent snapshot.
 REFRESH_ACTIVE = """
 UPDATE job_postings jp
@@ -93,8 +104,12 @@ def load_company(
     # Translate first, outside the transaction: a bad record fails fast.
     postings = [source.to_posting(job) for job in jobs]
     places = [source.to_places(job) for job in jobs]
+    pays = [
+        extract_pays(p, pl, source.pay_boxes(job))
+        for p, pl, job in zip(postings, places, jobs, strict=True)
+    ]
     # A board can list the same job twice; keep the last copy.
-    unique = {p.source_id: (p, pl) for p, pl in zip(postings, places, strict=True)}
+    unique = {p.source_id: (p, pl, py) for p, pl, py in zip(postings, places, pays, strict=True)}
 
     with conn.transaction():
         company_id = conn.execute(
@@ -110,7 +125,7 @@ def load_company(
         with conn.cursor() as cur:
             cur.executemany(
                 UPSERT_POSTING,
-                [{**p.__dict__, "company_id": company_id, "ts": ts} for p, _ in unique.values()],
+                [{**p.__dict__, "company_id": company_id, "ts": ts} for p, *_ in unique.values()],
             )
             # One query to learn the database ids of everything we just wrote.
             ids = dict(
@@ -130,12 +145,24 @@ def load_company(
                 " VALUES (%s, %s, %s, %s, %s, %s)",
                 [
                     (ids[sid], i, pl.raw_part, pl.city, pl.country_code, pl.is_remote)
-                    for sid, (_, places_) in unique.items()
+                    for sid, (_, places_, _) in unique.items()
                     for i, pl in enumerate(places_)
                 ],
             )
+            # Pay ranges are derived the same way, so they are replaced too.
+            cur.execute(
+                "DELETE FROM posting_salaries WHERE posting_id = ANY(%s)", (list(ids.values()),)
+            )
+            cur.executemany(
+                INSERT_SALARY,
+                [
+                    {**pay.__dict__, "posting_id": ids[sid], "position": i}
+                    for sid, (_, _, pays_) in unique.items()
+                    for i, pay in enumerate(pays_)
+                ],
+            )
         conn.execute(REFRESH_ACTIVE, {"company_id": company_id})
-    return len(unique), sum(p.is_tech for p, _ in unique.values())
+    return len(unique), sum(p.is_tech for p, *_ in unique.values())
 
 
 def run_load(conn: psycopg.Connection, source: Source, date: str | None = None) -> tuple[int, int]:

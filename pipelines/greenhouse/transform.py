@@ -6,6 +6,7 @@ from datetime import datetime
 
 from pipelines.common.geo import Place, resolve_location
 from pipelines.common.model import Posting
+from pipelines.common.pay import greenhouse_boxes
 from pipelines.common.roles import is_tech_title
 from pipelines.common.source import Source
 from pipelines.common.text import html_to_text
@@ -64,4 +65,5 @@ SOURCE = Source(
     to_posting=to_posting,
     to_places=to_places,
     company_name=company_name,
+    pay_boxes=lambda job: greenhouse_boxes(job.get("content")),
 )

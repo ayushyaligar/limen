@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import httpx
 
 from pipelines.common.model import Place, Posting
+from pipelines.common.pay import PayBox
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,8 @@ class Source:
     to_places: Callable[[dict], list[Place]]
     # Display name for the company, from the payload if it has one.
     company_name: Callable[[dict, str], str]
+    # Pay ranges the platform marks up inside the description (Greenhouse only).
+    pay_boxes: Callable[[dict], list[PayBox]] = lambda job: []
 
 
 def title_from_slug(slug: str) -> str:

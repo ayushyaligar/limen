@@ -8,7 +8,7 @@
       powershell -ExecutionPolicy Bypass -File scripts\daily.ps1
 
   Steps: make sure Docker and the limen-db container are up, run the fetch,
-  then the load. Everything is written to logs\daily-YYYY-MM-DD.log.
+  apply any new database migrations, then load. Everything is written to logs\daily-YYYY-MM-DD.log.
 
   Exit codes: 0 = all good, 1 = done but some boards failed to fetch,
   2 = nothing loaded (Docker, database or loader problem).
@@ -119,6 +119,12 @@ try {
             Write-Log "WARNING: fetch exit code $fetch (some boards failed); loading the rest"
             $exitCode = 1
         }
+
+        # New code may expect tables this database lacks. After the fetch, so a
+        # broken migration never costs us the day's raw snapshot.
+        Write-Log "Migrate"
+        $migrate = Invoke-Logged $Python @("db\migrate.py")
+        if ($migrate -ne 0) { throw "migration failed with exit code $migrate" }
 
         Write-Log "Load"
         $load = Invoke-Logged $Python @("-m", "pipelines.run", "load")
