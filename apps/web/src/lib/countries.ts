@@ -3,7 +3,8 @@ export type CountryStats = {
   code: string;
   name: string;
   in_v1: boolean;
-  tech_jobs: number;
+  tech_jobs: number; // openings you could apply to from here (a 15-country job counts in each)
+  demand: number; // weighted: a job listed in n countries counts 1/n in each
   hiring_companies: number;
   remote_jobs: number;
   posted_last_30d: number;

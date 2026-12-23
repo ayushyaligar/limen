@@ -32,6 +32,20 @@ COUNTRIES: dict[str, str] = {
     "netherlands": "NL",
     "the netherlands": "NL",
     "nederland": "NL",
+    "taiwan": "TW",
+    "estonia": "EE",
+    "latvia": "LV",
+    "lithuania": "LT",
+    "hungary": "HU",
+    "south africa": "ZA",
+    "kosovo": "XK",
+    "saudi arabia": "SA",
+    "ksa": "SA",
+    "au": "AU",
+    "nsw": "AU",
+    "new south wales": "AU",
+    "qld": "AU",
+    "queensland": "AU",
     "holland": "NL",
     "ireland": "IE",
     "australia": "AU",
@@ -240,7 +254,9 @@ class Place:
 
 
 def _norm(token: str) -> str:
-    return re.sub(r"\s+", " ", token.strip().strip(".").lower())
+    """Lower-case, squash spaces, drop a trailing office number ("Tel Aviv 1")."""
+    text = re.sub(r"\s+", " ", token.strip().strip(".").lower())
+    return re.sub(r"\s+\d{1,2}$", "", text)
 
 
 def _resolve_part(part: str) -> list[Place]:

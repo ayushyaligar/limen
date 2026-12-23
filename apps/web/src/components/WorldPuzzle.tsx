@@ -77,7 +77,8 @@ export function WorldPuzzle() {
   const breaks = useMemo(
     () =>
       quantileBreaks(
-        [...stats.values()].filter((c) => c.code !== HOME).map((c) => c.tech_jobs),
+        // Colour by weighted demand, so a multi-country remote job isn't counted 15 times.
+        [...stats.values()].filter((c) => c.code !== HOME).map((c) => c.demand),
         RAMP.length,
       ),
     [stats],
@@ -91,7 +92,7 @@ export function WorldPuzzle() {
       if (shape.code === HOME) out.set(key, PAPER);
       else {
         const s = shape.code ? stats.get(shape.code) : undefined;
-        out.set(key, s && s.tech_jobs > 0 ? RAMP[classOf(s.tech_jobs, breaks)] : pick(GREENS, key));
+        out.set(key, s && s.tech_jobs > 0 ? RAMP[classOf(s.demand, breaks)] : pick(GREENS, key));
       }
     }
     return out;
@@ -363,13 +364,14 @@ function Swatch({ color }: { color: string }) {
 function Legend({ breaks }: { breaks: number[] }) {
   const labels = breaks.length
     ? RAMP.map((_, i) => {
-        if (i === 0) return `< ${fmt.format(breaks[0])}`;
-        if (i === RAMP.length - 1) return `${fmt.format(breaks[i - 1])}+`;
-        return `${fmt.format(breaks[i - 1])}–${fmt.format(breaks[i] - 1)}`;
+        const r = (n: number) => fmt.format(Math.round(n));
+        if (i === 0) return `< ${r(breaks[0])}`;
+        if (i === RAMP.length - 1) return `${r(breaks[i - 1])}+`;
+        return `${r(breaks[i - 1])}–${r(breaks[i])}`;
       })
     : [];
   return (
-    <ul className="flex flex-wrap items-center gap-3" aria-label="Colour key: tech openings">
+    <ul className="flex flex-wrap items-center gap-3" aria-label="Colour key: weighted tech demand">
       {labels.map((label, i) => (
         <li key={label} className="flex items-center gap-1.5">
           <Swatch color={RAMP[i]} />
@@ -418,6 +420,10 @@ function CountryCard({
           <p className="mt-4 font-mono text-4xl text-accent">{fmt.format(stats.tech_jobs)}</p>
           <p className="text-sm text-paper/70">tech openings</p>
           <dl className="mt-4 grid grid-cols-2 gap-y-2 text-sm">
+            <dt className="text-paper/60" title="A job open in several countries counts as a share in each">
+              Weighted demand
+            </dt>
+            <dd className="text-right font-mono">{fmt.format(Math.round(stats.demand))}</dd>
             <dt className="text-paper/60">Hiring companies</dt>
             <dd className="text-right font-mono">
               {stats.hiring_companies}

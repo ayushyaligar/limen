@@ -13,20 +13,39 @@ from app.db import pool
 
 router = APIRouter(prefix="/countries", tags=["countries"])
 
-# Counting DISTINCT postings matters: a job listed in SF and NYC is one US job.
+# Two ways to count, answering two different questions:
+#   tech_jobs  "how many openings could I apply to from this country?"
+#              Each posting counts once per country it lists.
+#   demand     "how much hiring is happening here?"  A posting listed in
+#              n countries counts 1/n in each, so one remote job open in 15
+#              European countries doesn't look like 15 jobs. Sums to the real
+#              number of postings across all countries.
 COUNTRY_STATS_SQL = """
+WITH posting_country AS (       -- one row per (posting, country)
+    SELECT pl.posting_id, pl.country_code, bool_or(pl.is_remote) AS is_remote
+    FROM posting_locations pl
+    JOIN job_postings jp ON jp.id = pl.posting_id
+    WHERE jp.is_tech AND jp.is_active AND pl.country_code IS NOT NULL
+    GROUP BY pl.posting_id, pl.country_code
+),
+weight AS (                     -- 1 / number of countries the posting lists
+    SELECT posting_id, 1.0 / count(*) AS w
+    FROM posting_country
+    GROUP BY posting_id
+)
 SELECT
-    pl.country_code,
-    count(DISTINCT jp.id)                                           AS tech_jobs,
+    pc.country_code,
+    count(*)                                                        AS tech_jobs,
+    round(sum(weight.w), 1)::float                                  AS demand,
     count(DISTINCT jp.company_id)                                   AS hiring_companies,
-    count(DISTINCT jp.id) FILTER (WHERE pl.is_remote)               AS remote_jobs,
-    count(DISTINCT jp.id) FILTER (
+    count(*) FILTER (WHERE pc.is_remote)                            AS remote_jobs,
+    count(*) FILTER (
         WHERE jp.first_published_at >= now() - interval '30 days')  AS posted_last_30d
-FROM job_postings jp
-JOIN posting_locations pl ON pl.posting_id = jp.id
-WHERE jp.is_tech AND jp.is_active AND pl.country_code IS NOT NULL
-GROUP BY pl.country_code
-ORDER BY tech_jobs DESC
+FROM posting_country pc
+JOIN weight USING (posting_id)
+JOIN job_postings jp ON jp.id = pc.posting_id
+GROUP BY pc.country_code
+ORDER BY demand DESC
 """
 
 META_SQL = "SELECT max(last_fetched_at), count(*) FROM companies"
@@ -37,6 +56,7 @@ class CountryStats(BaseModel):
     name: str
     in_v1: bool
     tech_jobs: int
+    demand: float
     hiring_companies: int
     remote_jobs: int
     posted_last_30d: int
@@ -54,7 +74,7 @@ class SummaryData(BaseModel):
 
     snapshot_at: datetime | None
     tracked_companies: int
-    rows: list[tuple[str, int, int, int, int]]
+    rows: list[tuple[str, int, float, int, int, int]]
 
 
 def load_summary_data() -> SummaryData:
@@ -75,11 +95,12 @@ def summary(
             name=country_name(code),
             in_v1=code in V1_COUNTRIES,
             tech_jobs=jobs,
+            demand=demand,
             hiring_companies=companies,
             remote_jobs=remote,
             posted_last_30d=recent,
         )
-        for code, jobs, companies, remote, recent in data.rows
+        for code, jobs, demand, companies, remote, recent in data.rows
         if scope == "all" or code in V1_COUNTRIES
     ]
     if scope == "v1":
@@ -91,6 +112,7 @@ def summary(
                 name=name,
                 in_v1=True,
                 tech_jobs=0,
+                demand=0.0,
                 hiring_companies=0,
                 remote_jobs=0,
                 posted_last_30d=0,

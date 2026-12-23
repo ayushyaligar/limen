@@ -6,6 +6,7 @@
 # Data and model artifacts (kept locally, never committed)
 data/raw/*
 data/clean/*
+data/probe/
 ml/models/*
 !**/.gitkeep
 

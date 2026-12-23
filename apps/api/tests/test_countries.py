@@ -9,7 +9,11 @@ from app.routes.countries import SummaryData, load_summary_data
 FAKE = SummaryData(
     snapshot_at=datetime(2026, 11, 27, 8, 0, tzinfo=UTC),
     tracked_companies=15,
-    rows=[("US", 1178, 15, 400, 300), ("IN", 232, 9, 20, 80), ("IE", 99, 8, 5, 30)],
+    rows=[
+        ("US", 1178, 1150.5, 15, 400, 300),
+        ("IN", 232, 225.0, 9, 20, 80),
+        ("IE", 99, 80.3, 8, 5, 30),
+    ],
 )
 
 
@@ -33,6 +37,7 @@ def test_v1_scope_drops_other_countries_and_fills_missing(client):
         "name": "Netherlands",
         "in_v1": True,
         "tech_jobs": 0,
+        "demand": 0.0,
         "hiring_companies": 0,
         "remote_jobs": 0,
         "posted_last_30d": 0,
