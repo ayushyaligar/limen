@@ -1,0 +1,289 @@
+# The skills Limen looks for in job ads. Read by pipelines/common/skills.py.
+#
+#   Name: spelling; spelling; ...     (the name itself is NOT added automatically)
+#
+#   word        matched in any case, as a whole word
+#   "Word"      matched only with exactly these capitals
+#   /regex/     a regular expression, any case
+#   Name*       an ordinary word or a single letter: counts only next to
+#               programming words or other skills ("Go, Java", never "go fast")
+#
+# After changing this file, run:  python -m pipelines.profile_skills
+
+[Languages]
+Python: python; python3; pyspark
+Java: java
+JavaScript: javascript; "JS"; ecmascript
+TypeScript: typescript
+Go*: "Go"
+Go: golang
+Rust: "Rust"
+C*: "C"
+C++: c++
+C#: c#
+.NET: .net; asp.net; .net core
+Ruby: ruby
+PHP: php
+Kotlin: kotlin
+Swift*: "Swift"
+Swift: swiftui
+Scala: scala
+R*: "R"
+MATLAB: matlab
+Lua: "Lua"
+Elixir: elixir
+Erlang: erlang
+Haskell: haskell
+Clojure: clojure
+Perl: "Perl"
+Groovy: groovy
+Julia*: "Julia"
+Dart: "Dart"
+Bash: bash; shell script; shell scripts; shell scripting; /unix shell/
+PowerShell: powershell
+Apex*: "Apex"
+SQL: sql; t-sql; pl/sql; rdbms; /relational (?:databases?|stores?|data stores?|DBs?)\b/
+
+[Web and mobile]
+HTML: html; html5
+CSS: css; css3; scss; sass
+React: /(?-i:React)(?! ?Native)/; reactjs; react.js
+React Native: react native; react-native
+Next.js: next.js; nextjs
+Vue: "Vue"; vue.js; vuejs
+Angular: angular
+Svelte: svelte; sveltekit
+Redux: redux
+Tailwind CSS: tailwind; tailwindcss
+Node.js: node.js; nodejs; "Node"; "NodeJS"
+Express*: "Express"
+Express: express.js; expressjs
+NestJS: nestjs; nest.js
+Django: django
+Flask: flask
+FastAPI: fastapi
+Ruby on Rails: ruby on rails; "Rails"; "RoR"
+Spring*: "Spring"
+Spring: spring boot; springboot; spring framework
+Hibernate: "Hibernate"
+Laravel: laravel
+GraphQL: graphql
+gRPC: grpc
+REST APIs: /well-designed APIs/; /REST(?:ful)?[ -](?:web )?(?:APIs?|services?|endpoints?|interfaces?)/; "REST"; "RESTful"; /API (?:design|development|architecture)/; /(?:design|build|develop|designing|building|developing)(?:ing)? (?:[\w-]+[ ,]+(?:and )?){0,4}APIs/
+WebSocket: websocket; websockets
+WebRTC: webrtc
+WebAssembly: webassembly; wasm
+iOS: "iOS"
+Android: android
+Jetpack Compose: jetpack compose
+Flutter: flutter
+Accessibility: wcag; web accessibility; a11y; accessibility standards
+Vitest: vitest
+Zod: "Zod"
+Prisma: /(?-i:Prisma)(?! (?:access|cloud|sase))/
+
+[Databases]
+PostgreSQL: postgresql; postgres
+MySQL: mysql; mariadb
+SQL Server: sql server; mssql
+Oracle*: "Oracle"
+MongoDB: mongodb
+PgBouncer: pgbouncer
+Redis: redis; valkey
+Cassandra: cassandra; scylladb
+DynamoDB: dynamodb
+Elasticsearch: elasticsearch; opensearch; elk; elk stack; elastic stack; "Kibana"; "Logstash"; /Elastic (?:certif\w+|observability engineer)/
+Solr: solr
+Lucene: lucene
+ClickHouse: clickhouse
+Neo4j: neo4j
+JanusGraph: janusgraph
+TigerGraph: tigergraph
+NoSQL: nosql; /non-relational (?:databases?|data ?stores?)/
+Vector databases: vector database; vector databases; vector db; vector dbs; vector store; vector stores; pgvector; vector search
+Pinecone: pinecone
+Weaviate: weaviate
+Supabase: supabase
+
+[Data]
+Spark: "Spark"; apache spark; pyspark; spark sql; sparksql
+Kafka: kafka
+Flink: flink
+Apache Beam: apache beam; dataflow
+Hadoop: hadoop; mapreduce; hdfs
+Hive*: "Hive"
+Trino: trino; "Presto"
+Airflow: airflow
+Dagster: dagster
+dbt: "dbt"; "DBT"
+Snowflake: snowflake
+Databricks: databricks; delta lake; unity catalog
+BigQuery: bigquery
+Redshift: redshift
+Iceberg*: iceberg
+Iceberg: "Iceberg"
+DuckDB: duckdb
+Parquet: parquet
+Apache Arrow*: "Arrow"
+Apache Arrow: apache arrow
+Pulsar: apache pulsar; "Pulsar"
+Redpanda: redpanda
+RabbitMQ: rabbitmq
+NATS: "NATS"
+Fivetran: fivetran
+Tableau: tableau
+Power BI: power bi; powerbi
+Looker: looker
+BI dashboards: /(?:BI|business intelligence)(?: \w+)? ?(?:tools?|tooling|dashboards?|or dashboard|platforms?|reporting)/; /building dashboards/
+Excel: microsoft excel; ms excel; /(?-i:Excel)(?= ?(?:,|\/|\)|skills|models?|and (?:Finance|Google|SQL|PowerPoint)))/; /(?<=[,\/] )(?-i:Excel)\b/
+Data pipelines: /data[- ](?:\w+ )?pipelines?/; etl; elt; etl/elt; /pipelines? (?:for|to) (?:\w+ ){0,3}data/; data ingestion
+Data modeling: /data[- ]model(?:l)?ing/
+Data warehousing: /data ware ?hous(?:e|es|ing)/; lakehouse; data lakehouse
+Stream processing: /stream(?:ing)?[- ](?:data )?process(?:ing)?/; /(?:event|data|real[- ]?time)[- ]streaming/; /streaming (?:pipelines?|data|systems?|technolog\w+|platforms?|architectures?)/; /process(?:es|ing)? stream data/; /streaming data/; spark streaming; kafka streams
+pandas: "pandas"; "Pandas"
+NumPy: numpy
+Celonis: celonis; process mining
+Statistics: /statistical (?:method|model|analys|inference|technique|test|concept|learning|knowledge)\w*/; "Statistics"; statistics; hypothesis testing
+A/B testing: /A\/?B[- \/]?(?:n )?(?:test|experiment)\w*/; split testing
+Causal inference: causal inference
+Forecasting: /(?:time[- ]series|demand|statistical|build your own) forecast\w*/; /forecasting (?:model|method|technique|efforts)\w*/; /(?:and|,) forecasting\b(?! a)/; /time[- ]series (?:analysis|model\w*|method\w*)/
+
+[AI and machine learning]
+Machine learning: machine learning; machine-learning; "ML"; "AI/ML"; "ML/AI"; "XGBoost"; scikit-learn; sklearn
+Deep learning: deep learning; neural network; neural networks; deep neural
+Computer vision: computer vision
+NLP: "NLP"; natural language processing
+LLMs: llm; llms; large language model; large language models; "LLM-based"; "LLM-powered"; llm/agent
+RAG: "RAG"; retrieval-augmented generation; retrieval augmented generation
+AI agents: /(?:AI|LLM|autonomous|custom)[- ]agents?/; multi-agent; /agentic (?:systems?|AI|workflows?|applications?|architectures?|frameworks?|orchestration|platforms?|solutions?|pipelines?)/; /agent (?:frameworks?|orchestration|development|platforms?|SDK)/
+Prompt engineering: prompt engineering; context engineering; prompt design
+MCP: "MCP"; model context protocol; "MCPs"
+AI coding tools: "Cursor"; claude code; "Codex"; github copilot; /AI[- ](?:assisted |powered |native |enabled |driven )?(?:coding|software development|development|engineering|programming) (?:tool|assistant|agent|practice|workflow|platform)\w*/; /AI[- ](?:assisted|augmented|driven|native|powered) (?:software )?(?:coding|development|engineering|programming|scripting)\b/; /coding agents?/; /AI-powered developer tools/; /agentic (?:coding|engineering|development|tools?)/; /(?:use|using|used|leverag\w+|utili[sz]\w+) (?:of )?(?:modern )?(?:AI|artificial intelligence)(?: tool\w*| assistants?)? (?:in your (?:\w+ )?(?:work|engineering|development)|to (?:accelerate|write|speed up) (?:your |software )?(?:\w+ )?(?:work|development|engineering|code|coding|delivery))/; /AI tool(?:s|ing) (?:in your engineering|fluently|adoption)/
+PyTorch: pytorch
+TensorFlow: tensorflow
+JAX: "JAX"
+Keras: keras
+Hugging Face: hugging face; huggingface
+PyTorch Geometric: pytorch geometric
+Deep Graph Library: deep graph library
+LangChain: langchain
+LangGraph: langgraph
+LlamaIndex: llamaindex
+Google ADK: google adk
+MLOps: mlops; llmops; /model (?:serving|registr\w+)/; ml infrastructure
+MLflow: mlflow
+Weights & Biases: wandb; weights & biases; weights and biases
+Kubeflow: kubeflow
+SageMaker: sagemaker
+Vertex AI: vertex ai
+Ray*: "Ray"
+Ray: ray data; ray serve
+vLLM: vllm
+Reinforcement learning: reinforcement learning; rlhf
+Recommender systems: /recommend(?:ation|er)s?[- ](?:systems?|engines?|models?|algorithms?)/; /recommendations?,? (?:personali[sz]ation|and personali[sz]ation|ranking)/; /ranking(?:,| and) recommendation\w*/
+Information retrieval: information retrieval; search relevance; semantic search; /ranking (?:systems?|models?)/
+Pydantic: pydantic
+CUDA: "CUDA"
+TensorRT: tensorrt
+OpenCV: opencv
+
+[Cloud and DevOps]
+AWS: aws; amazon web services; ec2; aws s3; amazon s3; aws lambda; cloudformation
+Azure: azure
+GCP: gcp; google cloud; google cloud platform; gke
+Kubernetes: kubernetes; k8s; eks; gke; aks
+Docker: docker; docker compose
+Terraform: terraform; opentofu
+Pulumi: pulumi
+Ansible: ansible
+Packer: "Packer"
+Puppet: "Puppet"
+Chef*: "Chef"
+Salt*: "Salt"
+Salt: saltstack
+Helm: "Helm"
+Argo CD: argocd; argo cd; "Argo"
+Istio: istio
+Envoy: "Envoy"
+Infrastructure as code: infrastructure as code; infrastructure-as-code; "IaC"; terraform; pulumi; cloudformation
+CI/CD: ci/cd; ci / cd; cicd; /continuous (?:integration|delivery|deployment)/; "CI"
+Jenkins: jenkins
+GitHub Actions: github actions
+CircleCI: circleci
+Buildkite: buildkite
+GitLab: gitlab
+Git: "Git"; "git"; git-based; /(?:source|version) control/; /github(?! (?:actions|copilot|stars))/
+Bazel: bazel
+Gradle: gradle
+Maven: "Maven"
+DevOps: devops; /devsecops(?! platform)/
+Linux: linux; unix; ubuntu
+Observability: observability; prometheus; grafana; opentelemetry; datadog; new relic; /monitoring(?:,| and|\/) alerting/
+Prometheus: prometheus
+Grafana: grafana
+OpenTelemetry: opentelemetry; otel
+Datadog: datadog
+Splunk: splunk
+New Relic: new relic
+Dynatrace: dynatrace
+Site reliability: site reliability; "SRE"; "SREs"; "SLO"; "SLOs"; "SLIs"; slos/slis; slis/slos
+Serverless: serverless
+Temporal*: "Temporal"
+Opsgenie: opsgenie
+PagerDuty: pagerduty
+
+[Software engineering]
+Distributed systems: /distributed[- ](?:data |storage |backend |software |cloud |service |database |compute )?(?:systems?|architectures?|computing|services|applications?)/; /distributed-systems/; /data distributed systems/
+Microservices: microservices; microservice; micro-services
+Event-driven architecture: /event[- ](?:driven|based|sourc\w+)/
+Domain-driven design: domain-driven design; domain driven design
+Data structures & algorithms: data structures; algorithms and data structures
+Test automation: /test(?:ing)?[- ]automation/; /automated test\w*/; /(?:unit|integration|end-to-end|e2e|regression|screenshot) test(?:s|ing)/; playwright; cypress; selenium; junit; pytest; test-driven development; tdd
+Playwright: playwright
+Selenium: selenium
+Agile: "Agile"; /agile (?:method|development|environment|practice|software|process|framework)\w*/; "Scrum"; "Kanban"
+Jira: jira
+Confluence: "Confluence"
+Embedded systems: /embedded (?:systems?|software|linux|C\b|firmware|development|engineer\w*)/; firmware; rtos
+Robotics: robotics; robotic manipulation
+ROS: "ROS"; "ROS2"; "ROS 2"
+CAD: solidworks; autocad; /(?-i:CAD)(?= (?:software|tools?|models?|design|or BIM))/
+NVIDIA Jetson: jetson
+PCL: "PCL"
+Open3D: open3d
+GStreamer: gstreamer
+Isaac Sim: isaac sim; isaac ros; "Isaac"
+MuJoCo: mujoco
+SysML: sysml
+MBSE: mbse; model based systems engineering; model-based systems engineering
+Cameo MagicDraw: magicdraw; cameo
+RxJava: rxjava
+Dagger: /(?-i:Dagger)(?: 2)?/
+
+[Networking and security]
+Networking: /tcp\/?(?:ip|udp)/; "BGP"; "DNS"; "DHCP"; "VPN"; "VPNs"; /(?<!social )(?<!professional )networking(?! (?:event|opportunit|session)\w*)/; /network (?:engineering|protocols?|architectures?|design|security|infrastructure|troubleshooting|automation)/; /(?:routing|network) protocols?/
+Cybersecurity: cybersecurity; cyber security; information security; infosec; application security; appsec; cloud security; network security; security engineering; penetration testing; pentesting; owasp; siem; detection engineering; security operations; vulnerability management
+IAM: "IAM"; identity and access management; oauth; oauth2; "OIDC"; openid; openid connect; saml; scim; "SSO"; single sign-on; "JWT"; "JWTs"; /authentication (?:and|&) authori[sz]ation/
+Threat modeling: /threat[- ]model(?:l)?ing/
+Active Directory: active directory; /(?-i:AD)(?!-)/; entra; entra id
+LDAP: "LDAP"
+Kerberos: kerberos
+Palo Alto Networks: palo alto networks; "NGFW"
+Juniper: juniper; junos
+Cisco: cisco; "CCNA"; "CCNP"
+Meraki: meraki
+eBPF: "eBPF"; ebpf
+
+[Business systems]
+Salesforce: salesforce; "SFDC"; "SFDX"; lightning web components
+SAP: "SAP"; s/4hana
+NetSuite: netsuite
+SuiteScript: suitescript
+Workday: "Workday"
+ServiceNow: servicenow
+Jamf: jamf
+Intune: intune
+Workato: workato
+Zapier: zapier
+ITIL: "ITIL"; "ITSM"
+Figma: figma
