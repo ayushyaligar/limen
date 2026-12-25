@@ -32,6 +32,7 @@ class Posting:
     salary_currency: str | None = None
     salary_period: str | None = None  # 'year' | 'month' | 'day' | 'hour'
     salary_source: str | None = None  # where the numbers came from, e.g. 'posting'
+    is_course_ad: bool = False  # a paid training course advertised as a job
 
 
 def salary_period(interval: str | None) -> str | None:

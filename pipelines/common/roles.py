@@ -32,5 +32,14 @@ EXCLUDE = re.compile(
 )
 
 
+INTERN = r"\bintern(?:ship)?s?\b|\bco-?op\b|working student|apprentice"
+NEW_GRAD = r"new ?grad|graduate|junior|\bjr\b|entry[- ]level|early career|university"
+_ENTRY = re.compile(f"{INTERN}|{NEW_GRAD}", re.I)
+
+
+def is_entry_level(title: str) -> bool:
+    return bool(_ENTRY.search(title))
+
+
 def is_tech_title(title: str) -> bool:
     return bool(INCLUDE.search(title)) and not EXCLUDE.search(title)

@@ -13,9 +13,11 @@
 
 import { memo, useEffect, useMemo, useState } from "react";
 
+import { BeforeYouChoose, NOTES_ID } from "@/components/BeforeYouChoose";
 import { SalaryPanel } from "@/components/SalaryPanel";
 import { getJSON } from "@/lib/api";
 import { type CountryStats, type CountrySummary, classOf, quantileBreaks } from "@/lib/countries";
+import { inSentence } from "@/lib/notes";
 import type { Level } from "@/lib/salaries";
 import world from "@/data/world-map.json";
 
@@ -215,6 +217,8 @@ export function WorldPuzzle() {
           onClose={() => setSelected(null)}
         />
       </div>
+
+      {card?.in_v1 && <BeforeYouChoose key={card.code} code={card.code} name={inSentence(card.code, card.name)} />}
 
       <footer className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink/80">
         <Legend breaks={breaks} />
@@ -433,7 +437,7 @@ function CountryCard({
             <span className="font-mono text-4xl text-accent">{fmt.format(stats.tech_jobs)}</span>
             tech openings
           </p>
-          <dl className="mt-3 grid grid-cols-2 gap-y-2 text-sm">
+          <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
             <dt className="text-paper/60" title="A job open in several countries counts as a share in each">
               Weighted demand
             </dt>
@@ -449,6 +453,14 @@ function CountryCard({
             <dd className="text-right font-mono">{fmt.format(stats.posted_last_30d)}</dd>
           </dl>
           {stats.in_v1 && <SalaryPanel key={code} code={code} level={level} onLevel={onLevel} />}
+          {stats.in_v1 && (
+            <a
+              href={`#${NOTES_ID}`}
+              className="mt-3 block text-sm font-medium text-found underline underline-offset-4 hover:text-paper"
+            >
+              Read the warnings for {inSentence(stats.code, stats.name)}
+            </a>
+          )}
         </>
       ) : (
         <p className="mt-4 text-sm text-paper/70">Switch to &ldquo;Everywhere&rdquo; to compare home with abroad.</p>

@@ -16,14 +16,15 @@ import re
 import numpy as np
 
 from ml.training.data import Salaries
+from pipelines.common.roles import INTERN, NEW_GRAD
 
 # "Product Manager" manages a product, not people.
 _NOT_PEOPLE = r"(?:product|program|project|account|success|platform|partner|delivery|marketing)"
 
 # The first match wins, so order matters: "Senior Staff" before "Staff" before "Senior".
 LEVELS = [
-    ("intern", r"\bintern(?:ship)?s?\b|\bco-?op\b|working student|apprentice"),
-    ("new grad", r"new ?grad|graduate|junior|\bjr\b|entry[- ]level|early career|university"),
+    ("intern", INTERN),
+    ("new grad", NEW_GRAD),
     ("director", r"director|\bvp\b|vice president|\bhead of\b|\bchief\b"),
     ("manager", r"\bmanager\b"),
     ("principal", r"principal|distinguished|(?:senior|sr\.?) staff"),

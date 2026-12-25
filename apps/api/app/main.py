@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import pool
-from app.routes import countries, salaries
+from app.routes import countries, notes, salaries
 
 
 @asynccontextmanager
@@ -26,6 +26,7 @@ app.add_middleware(
 )
 
 app.include_router(countries.router)
+app.include_router(notes.router)
 app.include_router(salaries.router)
 
 

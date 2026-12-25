@@ -50,7 +50,7 @@ export function SalaryPanel({
   }, [code]);
 
   return (
-    <section className="mt-5 border-t border-paper/15 pt-4" aria-label="Pay">
+    <section className="mt-3 border-t border-paper/15 pt-3" aria-label="Pay">
       <h4 className="text-sm text-paper/70">Software engineer pay, per year</h4>
       {load.state === "loading" && <p className="mt-2 text-sm text-paper/60">Loading pay…</p>}
       {load.state === "error" && (

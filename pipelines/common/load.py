@@ -21,6 +21,7 @@ import psycopg
 
 from pipelines.common.fetch import raw_dir
 from pipelines.common.pay import extract_pays
+from pipelines.common.signals import read_signals
 from pipelines.common.source import Source
 
 UPSERT_COMPANY = """
@@ -37,12 +38,14 @@ INSERT INTO job_postings (
     source, source_id, company_id, raw_title, department, raw_location, url,
     description_text, first_published_at, source_updated_at, is_tech,
     salary_min, salary_max, salary_currency, salary_period, salary_source,
+    is_entry_level, visa, visa_country, is_restricted, is_course_ad,
     first_seen_at, last_seen_at
 ) VALUES (
     %(source)s, %(source_id)s, %(company_id)s, %(raw_title)s, %(department)s,
     %(raw_location)s, %(url)s, %(description_text)s, %(first_published_at)s,
     %(source_updated_at)s, %(is_tech)s,
     %(salary_min)s, %(salary_max)s, %(salary_currency)s, %(salary_period)s, %(salary_source)s,
+    %(is_entry_level)s, %(visa)s, %(visa_country)s, %(is_restricted)s, %(is_course_ad)s,
     %(ts)s, %(ts)s
 )
 ON CONFLICT (source, source_id) DO UPDATE SET
@@ -60,6 +63,11 @@ ON CONFLICT (source, source_id) DO UPDATE SET
     salary_currency = EXCLUDED.salary_currency,
     salary_period = EXCLUDED.salary_period,
     salary_source = EXCLUDED.salary_source,
+    is_entry_level = EXCLUDED.is_entry_level,
+    visa = EXCLUDED.visa,
+    visa_country = EXCLUDED.visa_country,
+    is_restricted = EXCLUDED.is_restricted,
+    is_course_ad = EXCLUDED.is_course_ad,
     first_seen_at = LEAST(job_postings.first_seen_at, EXCLUDED.first_seen_at),
     last_seen_at = GREATEST(job_postings.last_seen_at, EXCLUDED.last_seen_at)
 """
@@ -168,7 +176,15 @@ def load_company(
         with conn.cursor() as cur:
             cur.executemany(
                 UPSERT_POSTING,
-                [{**p.__dict__, "company_id": company_id, "ts": ts} for p, *_ in unique.values()],
+                [
+                    {
+                        **p.__dict__,
+                        **read_signals(p.raw_title, p.description_text).__dict__,
+                        "company_id": company_id,
+                        "ts": ts,
+                    }
+                    for p, *_ in unique.values()
+                ],
             )
             # One query to learn the database ids of everything we just wrote.
             ids = dict(

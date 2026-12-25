@@ -137,6 +137,7 @@ def _date(value: str | None) -> datetime | None:
 
 def to_posting(job: dict) -> Posting:
     title = job["jobTitle"].strip()
+    course = is_course_ad(job)
     return Posting(
         source=NAME,
         source_id=str(job["jobId"]),
@@ -147,7 +148,8 @@ def to_posting(job: dict) -> Posting:
         description_text=html_to_text(job.get("jobDescription")),  # a short extract
         first_published_at=_date(job.get("date")),
         source_updated_at=None,
-        is_tech=is_software_title(title) and not is_course_ad(job),
+        is_tech=is_software_title(title) and not course,
+        is_course_ad=course and is_software_title(title),
         **_salary(job),
     )
 

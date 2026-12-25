@@ -157,10 +157,10 @@ _NAME_RE = re.compile(
 )
 
 
-def named_country(text: str) -> str | None:
-    """The last country (or known city / US state) mentioned."""
+def named_country(text: str, first: bool = False) -> str | None:
+    """The last (or first) country, known city or US state mentioned."""
     names = _NAME_RE.findall(text)
-    return _NAMED[names[-1].lower()] if names else None
+    return _NAMED[names[0 if first else -1].lower()] if names else None
 
 
 def pay_country(currency: str, countries: set[str], label: str) -> str | None:
