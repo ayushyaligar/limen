@@ -16,7 +16,7 @@ import numpy as np
 
 from ml.training.data import Salaries
 from ml.training.features import NAMES, feature_matrix
-from ml.training.split import company_folds
+from ml.training.tuning import choose
 
 
 def gradient_descent(
@@ -46,7 +46,9 @@ class LinearRegression:
 
     def fit(self, train: Salaries) -> LinearRegression:
         X, y = feature_matrix(train), np.log(train.pay)
-        self.chosen_l2 = self._choose_l2(X, y, train.company) if self.l2 is None else self.l2
+        self.chosen_l2 = self.l2
+        if self.l2 is None:
+            self.chosen_l2 = choose(self.CHOICES, self._fit_predict, X, y, train.company)
         self._fit(X, y, self.chosen_l2)
         return self
 
@@ -57,20 +59,11 @@ class LinearRegression:
         self.std[self.std == 0] = 1.0  # a feature nobody has in this training set
         self.w, self.b = gradient_descent((X - self.mean) / self.std, y, l2)
 
-    def _choose_l2(self, X: np.ndarray, y: np.ndarray, company: np.ndarray) -> float:
-        """Cross-validate inside the training data only. Choosing with the test fold
-        would be leaking again."""
-        folds = company_folds(company, k=4)
-
-        def error(l2: float) -> float:
-            total = 0.0
-            for f in range(4):
-                test = folds == f
-                self._fit(X[~test], y[~test], l2)
-                total += np.abs(self._log_pay(X[test]) - y[test]).sum()
-            return total
-
-        return min(self.CHOICES, key=error)
+    def _fit_predict(
+        self, l2: float, X: np.ndarray, y: np.ndarray, X_test: np.ndarray
+    ) -> np.ndarray:
+        self._fit(X, y, l2)
+        return self._log_pay(X_test)
 
     def _log_pay(self, X: np.ndarray) -> np.ndarray:
         return (X - self.mean) / self.std @ self.w + self.b

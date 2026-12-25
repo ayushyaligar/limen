@@ -19,6 +19,7 @@ import psycopg
 
 from ml.scratch.baselines import CompanyMedian, CountryMedian
 from ml.scratch.linear import LinearRegression
+from ml.scratch.tree import DecisionTree
 from ml.training.data import Salaries, load_salaries
 from ml.training.features import feature_matrix
 from ml.training.split import company_folds, random_folds
@@ -68,21 +69,31 @@ def print_scores(data: Salaries, predictions: dict[str, np.ndarray]) -> None:
 
 def compare(data: Salaries) -> None:
     folds = company_folds(data.company)
-    models = {"country median": CountryMedian, "linear regression": LinearRegression}
+    models = {
+        "country median": CountryMedian,
+        "linear regression": LinearRegression,
+        "decision tree": DecisionTree,
+    }
     predictions = {name: cross_predict(make, data, folds) for name, make in models.items()}
     print("\n== On companies the model never saw")
     print_scores(data, predictions)
 
-    print("\n== Better than the country median? (MAE saved, 95% range over companies)")
-    baseline = np.abs(predictions.pop("country median") - data.pay)
-    for name, predicted in predictions.items():
-        error = np.abs(predicted - data.pay)
+    print("\n== Is the difference real? (MAE saved, 95% range over companies)")
+    errors = {name: np.abs(predicted - data.pay) for name, predicted in predictions.items()}
+    for name, versus in (
+        ("linear regression", "country median"),
+        ("decision tree", "country median"),
+        ("decision tree", "linear regression"),
+    ):
         for c in np.unique(data.country):
             mine = data.country == c
-            saved = (baseline - error)[mine].mean()
-            low, high = improvement_range(data.company[mine], baseline[mine], error[mine])
-            verdict = "yes" if low > 0 else "no" if high < 0 else "not sure: could be luck"
-            print(f"  {name:<24}{c:<4}{saved:>8,.0f}   ({low:,.0f} to {high:,.0f})  {verdict}")
+            before, after = errors[versus][mine], errors[name][mine]
+            low, high = improvement_range(data.company[mine], before, after)
+            verdict = "better" if low > 0 else "worse" if high < 0 else "can't tell"
+            print(
+                f"  {name} vs {versus:<18}{c:<4}{(before - after).mean():>8,.0f}"
+                f"   ({low:,.0f} to {high:,.0f})  {verdict}"
+            )
 
     model = LinearRegression().fit(data)
     jobs = feature_matrix(data).sum(axis=0).astype(int)
@@ -90,6 +101,10 @@ def compare(data: Salaries) -> None:
     print("   pay compared with a mid-level US job, other things equal")
     for (name, times), n in zip(model.effects().items(), jobs, strict=True):
         print(f"  {name:<18}{times - 1:>+6.0%}   {n:>4} jobs")
+
+    tree = DecisionTree().fit(data)
+    print(f"\n== The tree's first questions (all data, depth and min group = {tree.chosen})")
+    print(tree.describe())
 
 
 def show_leak(data: Salaries) -> None:
