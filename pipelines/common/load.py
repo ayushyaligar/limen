@@ -93,6 +93,25 @@ def snapshot_dir(source: Source, date: str | None = None) -> Path | None:
     return days[-1] if days else None
 
 
+def pending_days(conn: psycopg.Connection, source: Source) -> list[Path]:
+    """Snapshots to load, oldest first: the last one loaded (again, so new cleaning
+    code takes effect) and any newer ones. If the database was down for a few
+    evenings, those days still count towards first_seen / last_seen."""
+    root = raw_dir(source.name)
+    days = sorted(p.parent for p in root.glob("*/_manifest.json"))
+    last = conn.execute(
+        "SELECT max(last_fetched_at) FROM companies WHERE ats = %s", (source.name,)
+    ).fetchone()[0]
+    if last is None:
+        return days
+    return [d for d in days if _started_at(d) >= last]
+
+
+def _started_at(day: Path) -> datetime:
+    manifest = json.loads((day / "_manifest.json").read_text(encoding="utf-8"))
+    return datetime.fromisoformat(manifest["started_at"])
+
+
 def load_company(
     conn: psycopg.Connection, source: Source, path: Path, ts: datetime
 ) -> tuple[int, int]:
@@ -166,11 +185,17 @@ def load_company(
 
 
 def run_load(conn: psycopg.Connection, source: Source, date: str | None = None) -> tuple[int, int]:
-    """Load one source's snapshot. Returns (jobs, tech jobs)."""
-    day = snapshot_dir(source, date)
-    if day is None or not (day / "_manifest.json").exists():
+    """Load one source: the given day, or everything pending. Returns the newest
+    snapshot's (jobs, tech jobs)."""
+    days = [raw_dir(source.name) / date] if date else pending_days(conn, source)
+    days = [d for d in days if (d / "_manifest.json").exists()]
+    if not days:
         print(f"[{source.name}] no snapshot to load")
         return 0, 0
+    return [_load_day(conn, source, day) for day in days][-1]
+
+
+def _load_day(conn: psycopg.Connection, source: Source, day: Path) -> tuple[int, int]:
     manifest = json.loads((day / "_manifest.json").read_text(encoding="utf-8"))
     ts = datetime.fromisoformat(manifest["started_at"])
     # Only boards that fetched successfully; a failed fetch must not mark jobs inactive.

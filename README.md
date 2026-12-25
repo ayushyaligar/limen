@@ -86,7 +86,8 @@ python db\migrate.py                    # applies db/migrations/*.sql in order
 
 # 3. Data
 python -m pipelines.run fetch           # about 2 minutes, polite: 1 request/second
-python -m pipelines.run load            # under a minute
+python -m pipelines.run load            # about a minute per day of snapshots
+python -m pipelines.ppp                 # World Bank price levels, for comparable pay
 
 # 4. API (new terminal, venv active)
 cd apps\api

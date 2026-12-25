@@ -2,7 +2,7 @@
 
 From the repo root:
     python -m pipelines.run fetch                 # all sources
-    python -m pipelines.run load                  # latest snapshot of each source
+    python -m pipelines.run load                  # every snapshot not loaded yet
     python -m pipelines.run fetch lever ashby     # only these
     python -m pipelines.run load --date 2026-12-22
 
@@ -29,9 +29,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m pipelines.run")
     parser.add_argument("stage", choices=["fetch", "load"])
     parser.add_argument("sources", nargs="*", metavar="source", help=", ".join(SOURCES))
-    parser.add_argument(
-        "--date", help="load this day's snapshot (YYYY-MM-DD) instead of the latest"
-    )
+    parser.add_argument("--date", help="load this day's snapshot (YYYY-MM-DD) only")
     args = parser.parse_args()
     unknown = [name for name in args.sources if name not in SOURCES]
     if unknown:

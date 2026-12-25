@@ -21,6 +21,7 @@ from pipelines.common.source import Source
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RAW_ROOT = REPO_ROOT / "data" / "raw"
 DELAY_SECONDS = 1.0  # one request per second per source: polite, still fast enough
+ATTEMPTS = 3  # one slow answer should not cost a company's whole day
 HEADERS = {"User-Agent": "Limen student project (non-commercial)"}
 
 
@@ -51,6 +52,21 @@ def save_raw(payload: dict, out_dir: Path, slug: str) -> Path:
     return path
 
 
+def fetch_with_retry(source: Source, client: httpx.Client, slug: str) -> dict | None:
+    """Retry timeouts, dropped connections and server errors; other errors won't
+    fix themselves, so they fail at once."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return source.fetch_board(client, slug)
+        except httpx.HTTPError as exc:
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            if attempt == ATTEMPTS or (status and status < 500 and status != 429):
+                raise
+            print(f"retry {slug}: {exc}")
+            time.sleep(5 * attempt)
+    raise AssertionError("unreachable")
+
+
 def run_fetch(source: Source, slugs: list[str] | None = None) -> int:
     """Fetch every company for one source. Returns 1 if any board failed, else 0."""
     started = datetime.now(UTC)
@@ -68,7 +84,7 @@ def run_fetch(source: Source, slugs: list[str] | None = None) -> int:
             if i:
                 time.sleep(DELAY_SECONDS)
             try:
-                payload = source.fetch_board(client, slug)
+                payload = fetch_with_retry(source, client, slug)
             except httpx.HTTPError as exc:
                 failed[slug] = str(exc)
                 print(f"FAIL {slug}: {exc}")

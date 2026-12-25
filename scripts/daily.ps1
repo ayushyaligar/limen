@@ -7,8 +7,9 @@
   anywhere:
       powershell -ExecutionPolicy Bypass -File scripts\daily.ps1
 
-  Steps: make sure Docker and the limen-db container are up, run the fetch,
-  apply any new database migrations, then load. Everything is written to logs\daily-YYYY-MM-DD.log.
+  Steps: fetch (needs only the internet), make sure Docker and the limen-db
+  container are up, apply any new database migrations, then load every
+  snapshot not loaded yet. Everything is written to logs\daily-YYYY-MM-DD.log.
 
   Exit codes: 0 = all good, 1 = done but some boards failed to fetch,
   2 = nothing loaded (Docker, database or loader problem).
@@ -49,21 +50,25 @@ function Invoke-Logged([string]$Exe, [string[]]$Arguments) {
     return $code
 }
 
-# Is the Docker engine answering? `docker info` can hang (not fail) while
+# Is the Docker engine answering? We ask for the engine's version and look at
+# the answer, not the exit code: in PowerShell 5.1, Start-Process -PassThru often
+# leaves ExitCode empty, which made a running Docker look stopped (24-25 Dec).
+# The docker command can hang (not fail) while
 # Docker Desktop is half-started or the laptop is waking up, so it gets
 # 20 seconds and is then treated as "not running".
 function Test-Docker {
     $out = [System.IO.Path]::GetTempFileName()
     $err = [System.IO.Path]::GetTempFileName()
     try {
-        $p = Start-Process -FilePath "docker" -ArgumentList "info" -NoNewWindow -PassThru `
+        $p = Start-Process -FilePath "docker" -ArgumentList "version", "--format", "{{.Server.Version}}" -NoNewWindow -PassThru `
             -RedirectStandardOutput $out -RedirectStandardError $err
         if (-not $p.WaitForExit(20000)) {
             $p.Kill()
-            Write-Log "docker info timed out after 20 s"
+            Write-Log "docker did not answer within 20 s"
             return $false
         }
-        return ($p.ExitCode -eq 0)
+        $version = Get-Content $out -Raw
+        return ($version -match "^\s*\d+\.")      # e.g. 28.3.2; no engine = no number
     } catch {
         return $false
     } finally {
@@ -77,11 +82,11 @@ function Start-DockerIfNeeded {
     if (-not (Test-Path $desktop)) { throw "Docker is not running and Docker Desktop was not found at $desktop" }
     Write-Log "Docker is not running; starting Docker Desktop"
     Start-Process $desktop
-    for ($i = 0; $i -lt 36; $i++) {        # up to 3 minutes
+    for ($i = 0; $i -lt 120; $i++) {       # at least 10 minutes
         Start-Sleep -Seconds 5
         if (Test-Docker) { Write-Log "Docker is up"; return }
     }
-    throw "Docker did not start within 3 minutes"
+    throw "Docker did not start within 10 minutes"
 }
 
 function Wait-Database {
@@ -106,10 +111,6 @@ Write-Log "=== Limen daily refresh ==="
 $exitCode = 0
 try {
     if (-not (Test-Path $Python)) { throw "Python venv not found at $Python" }
-    Write-Log "Checking Docker"
-    Start-DockerIfNeeded
-    Wait-Database
-
     Push-Location $Repo
     try {
         Write-Log "Fetch"
@@ -120,8 +121,14 @@ try {
             $exitCode = 1
         }
 
-        # New code may expect tables this database lacks. After the fetch, so a
-        # broken migration never costs us the day's raw snapshot.
+        # Only from here on do we need the database. Fetching first means that
+        # if Docker won't start, today's snapshot is still saved, and the next
+        # successful run loads it.
+        Write-Log "Checking Docker"
+        Start-DockerIfNeeded
+        Wait-Database
+
+        # New code may expect tables this database lacks.
         Write-Log "Migrate"
         $migrate = Invoke-Logged $Python @("db\migrate.py")
         if ($migrate -ne 0) { throw "migration failed with exit code $migrate" }

@@ -79,6 +79,18 @@ def test_box_on_target_earnings():
     assert [p.kind for p in pays("", "DE", boxes=greenhouse_boxes(content))] == ["ote"]
 
 
+def test_variable_only_range_is_not_a_salary():
+    content = box("", "$107,500", "$170,100 USD", "The typical starting salary range is:") + box(
+        "", "$46,000", "$72,800 USD", "The typical starting Target Variable range is:"
+    )
+    assert [p.low for p in pays("", "US", boxes=greenhouse_boxes(content))] == [107_500]
+    text = (
+        "Estimated annual salary of $150,000 - $190,000. "
+        "Estimated variable compensation target of $40,000 - $50,000."
+    )
+    assert [p.low for p in pays(text, "US")] == [150_000]
+
+
 def test_text_range_followed_by_a_plus():
     text = "Base salary range: £62,400.00 – £93,600.00 + 30% OTE"
     found = pays(text, "GB")

@@ -136,6 +136,14 @@ def pay_kind(before: str, after: str = "") -> str:
     return "ote" if words and words[-1].lower() != "base" else "base"
 
 
+def is_extra(label: str) -> bool:
+    """Is this range only the variable part? "Target Variable range" sits beside the
+    salary range on some ads, and would look like a very low salary."""
+    near = re.sub(r"\([^)]*\)", " ", label)[-70:]
+    extra = r"\bvariable (?:range|pay|compensation)|commission target|incentive compensation"
+    return bool(re.search(extra, near, re.I)) and not re.search(r"\bsalary\b|\bbase\b", near, re.I)
+
+
 _NAMED = {
     **{k: v for k, v in COUNTRIES.items() if len(k) >= 4 and k != "america"},
     **{k: c for k, (_, c) in CITIES.items() if len(k) >= 4},
@@ -200,6 +208,8 @@ def _box_pays(boxes: list[PayBox], countries: set[str]) -> list[Pay]:
         code = re.search(r"([A-Z]{3})\s*$", box.high)
         low, high = to_number(box.low), to_number(box.high)
         if not code or low is None or high is None:
+            continue
+        if is_extra(box.title or box.description):
             continue
         near = box.description[-200:]
         settled = settle_period(low, high, code[1], stated_period(box.title) or stated_period(near))
@@ -289,6 +299,9 @@ def _scan(text: str, countries: set[str], pattern: re.Pattern) -> list[Pay]:
         if settled is None:
             continue
         low, high, period, inferred = settled
+        if is_extra(label):
+            previous_end = m.end()
+            continue
         if single and (period, inferred) == ("month", True):
             continue
         previous_end = m.end()
