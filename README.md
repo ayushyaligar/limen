@@ -107,7 +107,7 @@ catches up if the laptop was off.
 `python -m pipelines.probe`. It checks all three platforms and reports tech
 openings per country.
 
-**Tests:** `python -m pytest pipelines db -q` and, in `apps\api`, `pytest -q`.
+**Tests:** `python -m pytest pipelines db ml -q` and, in `apps\api`, `pytest -q`.
 
 ## Layout
 
