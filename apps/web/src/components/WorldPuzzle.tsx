@@ -13,8 +13,10 @@
 
 import { memo, useEffect, useMemo, useState } from "react";
 
+import { SalaryPanel } from "@/components/SalaryPanel";
 import { getJSON } from "@/lib/api";
 import { type CountryStats, type CountrySummary, classOf, quantileBreaks } from "@/lib/countries";
+import type { Level } from "@/lib/salaries";
 import world from "@/data/world-map.json";
 
 type Shape = { code: string | null; name: string; d: string; cx: number; cy: number; area: number };
@@ -57,6 +59,8 @@ export function WorldPuzzle() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // Kept here, not in the card, so your level stays put as you hop between countries.
+  const [level, setLevel] = useState<Level>("new grad");
 
   useEffect(() => {
     let alive = true;
@@ -134,75 +138,80 @@ export function WorldPuzzle() {
         </div>
       </header>
 
-      <div className="relative overflow-hidden rounded-2xl bg-ground shadow-[inset_0_0_90px_rgba(30,36,25,0.35)]">
-        {/* Layer 1: the whole puzzle. Memoised and on its own GPU layer, so
-            hovering never redraws 240 outlines and the camo texture. */}
-        <BaseMap
-          fills={fills}
-          active={active}
-          stats={stats}
-          onHover={setHovered}
-          onSelect={setSelected}
-        />
+      {/* The card sits over the map on wide screens and under it on small ones. */}
+      <div className="relative">
+        <div className="relative overflow-hidden rounded-2xl bg-ground shadow-[inset_0_0_90px_rgba(30,36,25,0.35)]">
+          {/* Layer 1: the whole puzzle. Memoised and on its own GPU layer, so
+              hovering never redraws 240 outlines and the camo texture. */}
+          <BaseMap
+            fills={fills}
+            active={active}
+            stats={stats}
+            onHover={setHovered}
+            onSelect={setSelected}
+          />
 
-        {/* Layer 2: only what changes on hover: the lifted piece, its label, the doorway. */}
-        <svg
-          viewBox={`0 0 ${world.width} ${world.height}`}
-          className="pointer-events-none absolute inset-0 h-auto w-full"
-          aria-hidden
-        >
-          {liftedShapes.map((s, i) => {
-            const fill = fills.get(s.code ?? s.name);
-            return (
-              <g key={`lift-${s.code}-${i}`}>
-                <path d={s.d} transform="translate(1.5 2.5)" fill={INK} fillOpacity={0.55} />
-                <g
-                  style={{
-                    transform: "translate(-2px, -5px)",
-                    animation: `piece-lift 420ms ${SPRING} both`,
-                  }}
-                >
-                  <path d={s.d} fill={fill} stroke={PAPER} strokeWidth={1} strokeLinejoin="round" />
-                  {selected === s.code && s.code !== HOME && i === 0 && (
-                    <Doorway x={s.cx} y={s.cy} size={Math.sqrt(Math.max(s.area, 200)) * 0.5} />
-                  )}
+          {/* Layer 2: only what changes on hover: the lifted piece, its label, the doorway. */}
+          <svg
+            viewBox={`0 0 ${world.width} ${world.height}`}
+            className="pointer-events-none absolute inset-0 h-auto w-full"
+            aria-hidden
+          >
+            {liftedShapes.map((s, i) => {
+              const fill = fills.get(s.code ?? s.name);
+              return (
+                <g key={`lift-${s.code}-${i}`}>
+                  <path d={s.d} transform="translate(1.5 2.5)" fill={INK} fillOpacity={0.55} />
+                  <g
+                    style={{
+                      transform: "translate(-2px, -5px)",
+                      animation: `piece-lift 420ms ${SPRING} both`,
+                    }}
+                  >
+                    <path d={s.d} fill={fill} stroke={PAPER} strokeWidth={1} strokeLinejoin="round" />
+                    {selected === s.code && s.code !== HOME && i === 0 && (
+                      <Doorway x={s.cx} y={s.cy} size={Math.sqrt(Math.max(s.area, 200)) * 0.5} />
+                    )}
+                  </g>
                 </g>
-              </g>
-            );
-          })}
-          {liftedShapes[0] && (
-            <text
-              x={liftedShapes[0].cx}
-              y={liftedShapes[0].cy - Math.sqrt(liftedShapes[0].area) / 2 - 8}
-              textAnchor="middle"
-              style={LABEL_STYLE}
-            >
-              {lifted === HOME
-                ? "HOME"
-                : (stats.get(lifted!)?.name ?? liftedShapes[0].name).toUpperCase()}
-            </text>
+              );
+            })}
+            {liftedShapes[0] && (
+              <text
+                x={liftedShapes[0].cx}
+                y={liftedShapes[0].cy - Math.sqrt(liftedShapes[0].area) / 2 - 8}
+                textAnchor="middle"
+                style={LABEL_STYLE}
+              >
+                {lifted === HOME
+                  ? "HOME"
+                  : (stats.get(lifted!)?.name ?? liftedShapes[0].name).toUpperCase()}
+              </text>
+            )}
+            <style>{`@keyframes piece-lift { from { transform: translate(0, 0); } }
+              @media (prefers-reduced-motion: reduce) { g { animation: none !important; } }`}</style>
+          </svg>
+
+          {/* Paper grain over everything (static image, no per-frame cost). */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ backgroundImage: "url(/map/grain.png)", mixBlendMode: "overlay", opacity: 0.35 }}
+          />
+
+          {load.state === "error" && (
+            <p className="absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm text-paper">
+              Can&apos;t reach the API on :8000. Is uvicorn running?
+            </p>
           )}
-          <style>{`@keyframes piece-lift { from { transform: translate(0, 0); } }
-            @media (prefers-reduced-motion: reduce) { g { animation: none !important; } }`}</style>
-        </svg>
-
-        {/* Paper grain over everything (static image, no per-frame cost). */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ backgroundImage: "url(/map/grain.png)", mixBlendMode: "overlay", opacity: 0.35 }}
-        />
-
-        {load.state === "error" && (
-          <p className="absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm text-paper">
-            Can&apos;t reach the API on :8000. Is uvicorn running?
-          </p>
-        )}
+        </div>
 
         <CountryCard
           code={selected}
           stats={card}
           tracked={meta?.tracked_companies}
+          level={level}
+          onLevel={setLevel}
           onClose={() => setSelected(null)}
         />
       </div>
@@ -390,11 +399,15 @@ function CountryCard({
   code,
   stats,
   tracked,
+  level,
+  onLevel,
   onClose,
 }: {
   code: string | null;
   stats?: CountryStats;
   tracked?: number;
+  level: Level;
+  onLevel: (level: Level) => void;
   onClose: () => void;
 }) {
   if (!code) return null;
@@ -404,8 +417,7 @@ function CountryCard({
   return (
     <aside
       key={code}
-      className="card-in absolute top-4 right-4 w-64 rounded-xl bg-ink p-5 text-paper shadow-xl"
-      aria-live="polite"
+      className="card-in mt-4 w-full rounded-xl bg-ink p-5 text-paper shadow-xl xl:absolute xl:top-4 xl:right-4 xl:mt-0 xl:w-80"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="heading text-lg leading-tight">{stats?.name ?? (isHome ? "India" : code)}</h3>
@@ -417,9 +429,11 @@ function CountryCard({
       {stats && !stats.in_v1 && !isHome && <p className="label mt-1 text-seam">Outside v1 countries</p>}
       {stats ? (
         <>
-          <p className="mt-4 font-mono text-4xl text-accent">{fmt.format(stats.tech_jobs)}</p>
-          <p className="text-sm text-paper/70">tech openings</p>
-          <dl className="mt-4 grid grid-cols-2 gap-y-2 text-sm">
+          <p className="mt-3 flex items-baseline gap-2 text-sm text-paper/70">
+            <span className="font-mono text-4xl text-accent">{fmt.format(stats.tech_jobs)}</span>
+            tech openings
+          </p>
+          <dl className="mt-3 grid grid-cols-2 gap-y-2 text-sm">
             <dt className="text-paper/60" title="A job open in several countries counts as a share in each">
               Weighted demand
             </dt>
@@ -434,6 +448,7 @@ function CountryCard({
             <dt className="text-paper/60">Posted, last 30 days</dt>
             <dd className="text-right font-mono">{fmt.format(stats.posted_last_30d)}</dd>
           </dl>
+          {stats.in_v1 && <SalaryPanel key={code} code={code} level={level} onLevel={onLevel} />}
         </>
       ) : (
         <p className="mt-4 text-sm text-paper/70">Switch to &ldquo;Everywhere&rdquo; to compare home with abroad.</p>

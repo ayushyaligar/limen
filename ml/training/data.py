@@ -16,13 +16,15 @@ SCOPES = ("tracked", "market")
 # A country is modelled only with this much evidence; below it we say "not enough data".
 MIN_JOBS, MIN_COMPANIES = 100, 10
 
+# An ad reposted for ten towns is one salary, not ten: same company, country, title and pay
+# count once.
 QUERY = """
-SELECT c.board_slug, p.country_code, jp.raw_title, p.mid_ppp::float8
+SELECT DISTINCT c.board_slug, p.country_code, jp.raw_title, p.mid_ppp::float8
 FROM posting_annual_pay p
 JOIN job_postings jp ON jp.id = p.posting_id
 JOIN companies c ON c.id = jp.company_id
 WHERE jp.is_tech AND p.mid_ppp IS NOT NULL AND (jp.source = 'reed') = %s
-ORDER BY p.posting_id, p.country_code
+ORDER BY 1, 2, 3, 4
 """
 
 

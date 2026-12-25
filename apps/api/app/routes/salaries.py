@@ -28,7 +28,8 @@ ORDER BY scope DESC, role, p50_ppp
 
 # How many real salaries we hold, for countries we can't model yet.
 KNOWN_SQL = """
-SELECT count(*) FROM posting_annual_pay p
+SELECT count(DISTINCT (jp.company_id, jp.raw_title, p.mid))
+FROM posting_annual_pay p
 JOIN job_postings jp ON jp.id = p.posting_id
 WHERE jp.is_tech AND p.country_code = %s
 """

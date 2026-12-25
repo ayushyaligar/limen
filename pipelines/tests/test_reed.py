@@ -61,11 +61,25 @@ def test_odd_salaries_are_dropped(low, high, kept):
         ("Electrical Design Engineer", False),
         ("Business Developer", False),
         ("Software Sales Executive", False),
-        ("Trainee Software Developer - No Experience Needed", False),
+        ("AI Apprenticeship Coach", False),
     ],
 )
 def test_software_titles(title, expected):
     assert is_software_title(title) is expected
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"jobTitle": "Trainee AI Engineer"},
+        {"jobDescription": "No prior experience required. Train online at your own pace"},
+        {"jobDescription": "This is a self-funded programme that leads to employment, fees apply."},
+        {"employerName": "IT Career Switch"},
+    ],
+)
+def test_courses_sold_as_jobs_are_not_tech_jobs(change):
+    assert to_posting(JOB).is_tech
+    assert not to_posting({**JOB, **change}).is_tech
 
 
 def test_fetch_pages_until_a_short_page(monkeypatch):

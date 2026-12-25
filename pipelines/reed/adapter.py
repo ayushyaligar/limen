@@ -50,10 +50,20 @@ SOFTWARE = re.compile(
 )
 NOT_SOFTWARE = re.compile(
     r"business developer|property|land developer|\bplc\b|mechanical|electrical|civil|"
-    r"teacher|tutor|lecturer|trainer|apprentice assessor|no experience|training course|"
-    r"career change|traineeship",
+    r"teacher|tutor|lecturer|trainer|coach|assessor",
     re.I,
 )
+# Paid training courses advertised as jobs ("Trainee AI Engineer, no experience needed ...
+# self-funded programme, fees apply"). On 25 Dec 2026 they were half of all UK tech
+# salaries, posted up to 140 times each. The salary is a promise, not a job's pay.
+COURSE_TITLE = re.compile(r"trainee|no experience|training course|career change", re.I)
+COURSE_TEXT = re.compile(
+    r"no (?:prior |previous |any )?experience (?:is )?(?:needed|required|necessary)|"
+    r"not need any (?:previous |prior )?experience|traineeship|career chang|career switch|"
+    r"self-funded|fees apply|course fees|funded course|at your own pace|job guarantee",
+    re.I,
+)
+COURSE_SELLERS = re.compile(r"career switch|itol recruit|\btraining\b|online learning", re.I)
 
 
 def api_key() -> str | None:
@@ -86,6 +96,14 @@ def fetch_board(client: httpx.Client, search: str) -> dict | None:
         if len(found) < PAGE:
             break
     return {"search": search, "total": total, "jobs": jobs}
+
+
+def is_course_ad(job: dict) -> bool:
+    return bool(
+        COURSE_TITLE.search(job["jobTitle"])
+        or COURSE_TEXT.search(job.get("jobDescription") or "")
+        or COURSE_SELLERS.search(job.get("employerName") or "")
+    )
 
 
 def is_software_title(title: str) -> bool:
@@ -129,7 +147,7 @@ def to_posting(job: dict) -> Posting:
         description_text=html_to_text(job.get("jobDescription")),  # a short extract
         first_published_at=_date(job.get("date")),
         source_updated_at=None,
-        is_tech=is_software_title(title),
+        is_tech=is_software_title(title) and not is_course_ad(job),
         **_salary(job),
     )
 

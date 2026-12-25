@@ -45,6 +45,7 @@ function Step([string]$Name, [string]$Folder, [string]$Exe, [string[]]$Arguments
 Step "Install" "." $Python @("-m", "pip", "install", "-q", "--disable-pip-version-check", "-r", "apps\api\requirements-dev.txt")
 Step "Tests" "." $Python @("-m", "pytest", "pipelines", "db", "ml", "-q")
 Step "API tests" "apps\api" $Python @("-m", "pytest", "-q")
+Step "Web check" "apps\web" "npm.cmd" @("run", "lint")
 Step "Migrate" "." $Python @("db\migrate.py")
 Step "PPP factors" "." $Python @("-m", "pipelines.ppp")
 Step "Daily refresh" "." "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\daily.ps1") @(0, 1)    # 1 = a few boards failed, the rest are in

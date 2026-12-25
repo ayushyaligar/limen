@@ -3,7 +3,8 @@
     python -m ml.training.publish      # from the repo root; the daily job runs it
 
 Model: the linear regression. On companies it has never seen it beats the tree, our
-boosting and LightGBM (see ml.training.evaluate); more salaries may change that.
+boosting and LightGBM in every country, though not always by a clear margin
+(see ml.training.evaluate); more salaries may change that.
 """
 
 from __future__ import annotations
