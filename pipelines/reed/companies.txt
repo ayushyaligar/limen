@@ -1,0 +1,30 @@
+# Not companies: Reed is one job site for the whole UK, so each line is a search
+# (hyphens become spaces). Overlap is fine, jobs are de-duplicated by id.
+software-engineer
+software-developer
+backend-developer
+frontend-developer
+full-stack-developer
+mobile-developer
+python-developer
+java-developer
+data-engineer
+data-scientist
+data-analyst
+machine-learning-engineer
+devops-engineer
+cloud-engineer
+site-reliability-engineer
+platform-engineer
+cyber-security-engineer
+qa-test-engineer
+solutions-architect
+engineering-manager-software
+
+# Entry level, the jobs our users will actually apply for
+graduate-software-engineer
+graduate-developer
+graduate-data
+junior-developer
+junior-data-analyst
+software-internship

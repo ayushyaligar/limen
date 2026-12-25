@@ -21,8 +21,9 @@ from pipelines.common.fetch import run_fetch
 from pipelines.common.load import run_load
 from pipelines.greenhouse.transform import SOURCE as GREENHOUSE
 from pipelines.lever.adapter import SOURCE as LEVER
+from pipelines.reed.adapter import SOURCE as REED
 
-SOURCES = {s.name: s for s in (GREENHOUSE, LEVER, ASHBY)}
+SOURCES = {s.name: s for s in (GREENHOUSE, LEVER, ASHBY, REED)}
 
 
 def main() -> int:
@@ -37,7 +38,10 @@ def main() -> int:
     chosen = [SOURCES[name] for name in args.sources] or list(SOURCES.values())
 
     if args.stage == "fetch":
-        return max((run_fetch(s) for s in chosen), default=0)
+        for s in chosen:
+            if not s.ready():
+                print(f"[{s.name}] skipped: not set up (see pipelines/{s.name}/adapter.py)")
+        return max((run_fetch(s) for s in chosen if s.ready()), default=0)
 
     with psycopg.connect(database_url(), autocommit=True) as conn:
         total = tech = 0

@@ -26,6 +26,11 @@ class Source:
     company_name: Callable[[dict, str], str]
     # Pay ranges the platform marks up inside the description (Greenhouse only).
     pay_boxes: Callable[[dict], list[PayBox]] = lambda job: []
+    # Job sites that mix employers (Reed): one job -> (employer id, name). None means
+    # each board belongs to one company.
+    employer_of: Callable[[dict], tuple[str, str]] | None = None
+    # False = not set up on this machine (e.g. no API key), so skip it.
+    ready: Callable[[], bool] = lambda: True
 
 
 def title_from_slug(slug: str) -> str:

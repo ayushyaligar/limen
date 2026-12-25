@@ -11,12 +11,10 @@ before loading it. Run from the repo root:
 from __future__ import annotations
 
 import argparse
-import gzip
-import json
 import random
 from collections import Counter, defaultdict
 
-from pipelines.common.load import snapshot_dir
+from pipelines.common.load import read_day, snapshot_dir
 from pipelines.common.pay import CURRENCY_OF, ROUGH_USD, extract_pays
 from pipelines.run import SOURCES
 
@@ -30,10 +28,7 @@ def collect() -> list[dict]:
         day = snapshot_dir(source)
         if day is None:
             continue
-        manifest = json.loads((day / "_manifest.json").read_text(encoding="utf-8"))
-        for slug in sorted(manifest["ok"]):
-            with gzip.open(day / f"{slug}.json.gz", "rt", encoding="utf-8") as fh:
-                jobs = json.load(fh)["jobs"]
+        for slug, _, jobs in read_day(source, day):
             found = {}
             for job in jobs:
                 p, places = source.to_posting(job), source.to_places(job)

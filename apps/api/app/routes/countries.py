@@ -20,12 +20,14 @@ router = APIRouter(prefix="/countries", tags=["countries"])
 #              n countries counts 1/n in each, so one remote job open in 15
 #              European countries doesn't look like 15 jobs. Sums to the real
 #              number of postings across all countries.
+# Reed is left out: it lists the whole UK market, not the companies we track, and
+# would make the UK look like the world's tech capital. It is used for salaries.
 COUNTRY_STATS_SQL = """
 WITH posting_country AS (       -- one row per (posting, country)
     SELECT pl.posting_id, pl.country_code, bool_or(pl.is_remote) AS is_remote
     FROM posting_locations pl
     JOIN job_postings jp ON jp.id = pl.posting_id
-    WHERE jp.is_tech AND jp.is_active AND pl.country_code IS NOT NULL
+    WHERE jp.is_tech AND jp.is_active AND jp.source <> 'reed' AND pl.country_code IS NOT NULL
     GROUP BY pl.posting_id, pl.country_code
 ),
 weight AS (                     -- 1 / number of countries the posting lists
@@ -48,7 +50,7 @@ GROUP BY pc.country_code
 ORDER BY demand DESC
 """
 
-META_SQL = "SELECT max(last_fetched_at), count(*) FROM companies"
+META_SQL = "SELECT max(last_fetched_at), count(*) FROM companies WHERE ats <> 'reed'"
 
 
 class CountryStats(BaseModel):

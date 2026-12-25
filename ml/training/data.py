@@ -1,4 +1,9 @@
-"""The salary dataset: one row per tech posting and country, from posting_annual_pay."""
+"""The salary dataset: one row per tech posting and country, from posting_annual_pay.
+
+Two groups that must not be mixed, because they answer different questions:
+    tracked  the tech companies we follow (Databricks, Stripe, Monzo...)
+    market   everyone who advertises on a national job site (Reed, UK)
+"""
 
 from __future__ import annotations
 
@@ -7,14 +12,16 @@ from dataclasses import dataclass
 import numpy as np
 import psycopg
 
-MODELLED = ("US", "CA")  # the other countries have too few salaries (see the baseline doc)
+SCOPES = ("tracked", "market")
+# A country is modelled only with this much evidence; below it we say "not enough data".
+MIN_JOBS, MIN_COMPANIES = 100, 10
 
 QUERY = """
 SELECT c.board_slug, p.country_code, jp.raw_title, p.mid_ppp::float8
 FROM posting_annual_pay p
 JOIN job_postings jp ON jp.id = p.posting_id
 JOIN companies c ON c.id = jp.company_id
-WHERE jp.is_tech AND p.mid_ppp IS NOT NULL AND p.country_code = ANY(%s)
+WHERE jp.is_tech AND p.mid_ppp IS NOT NULL AND (jp.source = 'reed') = %s
 ORDER BY p.posting_id, p.country_code
 """
 
@@ -35,9 +42,27 @@ class Salaries:
         )  # fmt: skip
 
 
-def load_salaries(conn: psycopg.Connection, countries: tuple[str, ...] = MODELLED) -> Salaries:
-    rows = conn.execute(QUERY, (list(countries),)).fetchall()
-    if not rows:
-        raise RuntimeError("no salaries found; run pipelines.run load, then pipelines.ppp")
-    company, country, title, pay = zip(*rows, strict=True)
-    return Salaries(np.array(company), np.array(country), np.array(title), np.array(pay))
+def with_enough_data(data: Salaries) -> Salaries:
+    """Only the countries we have enough jobs and companies for."""
+    keep = [
+        c
+        for c in np.unique(data.country)
+        if (data.country == c).sum() >= MIN_JOBS
+        and len(np.unique(data.company[data.country == c])) >= MIN_COMPANIES
+    ]
+    return data.take(np.isin(data.country, keep))
+
+
+def load_salaries(conn: psycopg.Connection, scope: str) -> Salaries:
+    """Modelled countries only; may be empty."""
+    rows = conn.execute(QUERY, (scope == "market",)).fetchall()
+    columns = zip(*rows, strict=True) if rows else ([], [], [], [])
+    company, country, title, pay = columns
+    return with_enough_data(
+        Salaries(
+            np.array(company, dtype=str),
+            np.array(country, dtype=str),
+            np.array(title, dtype=str),
+            np.array(pay, dtype=float),
+        )
+    )

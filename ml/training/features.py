@@ -29,16 +29,19 @@ LEVELS = [
     ("principal", r"principal|distinguished|(?:senior|sr\.?) staff"),
     ("staff", r"\bstaff\b"),
     ("senior", r"\bsenior\b|\bsr\b"),
+    ("lead", r"\blead\b"),
 ]
 FIELDS = [
     ("machine learning", r"machine learning|\bml\b|deep learning|(?:applied|research) scientist"),
-    ("data", r"\bdata (?:scien\w+|engineer\w*|analyst|platform)|analytics"),
+    ("data", r"\bdata (?:scien\w+|engineer\w*|platform)|analytics engineer"),
+    ("analyst", r"\banalyst\b"),
     ("security", r"security|\bsecops\b|privacy"),
     (
         "infrastructure",
         r"infrastructure|reliability|\bsre\b|platform|devops|distributed|kubernetes",
     ),
     ("customer-facing", r"solutions?\b|forward[- ]deployed|\bfde\b|pre-?sales|services|customer"),
+    ("testing", r"\bqa\b|\bsdet\b|\btest(?:er|ing)?\b|quality"),
     ("support / IT", r"support|\bit\b|\bav\b|technician|help ?desk"),
     ("product manager", r"product manage"),
 ]

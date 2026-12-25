@@ -9,7 +9,7 @@
 
   Steps: fetch (needs only the internet), make sure Docker and the limen-db
   container are up, apply any new database migrations, then load every
-  snapshot not loaded yet. Everything is written to logs\daily-YYYY-MM-DD.log.
+  snapshot not loaded yet and rebuild the salary predictions. Everything is written to logs\daily-YYYY-MM-DD.log.
 
   Exit codes: 0 = all good, 1 = done but some boards failed to fetch,
   2 = nothing loaded (Docker, database or loader problem).
@@ -136,6 +136,10 @@ try {
         Write-Log "Load"
         $load = Invoke-Logged $Python @("-m", "pipelines.run", "load")
         if ($load -ne 0) { throw "load failed with exit code $load" }
+
+        Write-Log "Salary predictions"
+        $publish = Invoke-Logged $Python @("-m", "ml.training.publish")
+        if ($publish -ne 0) { throw "publishing salaries failed with exit code $publish" }
     } finally { Pop-Location }
 
     Write-Log "Done"

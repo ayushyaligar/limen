@@ -36,6 +36,8 @@ def probe(client: httpx.Client, slug: str) -> list[dict]:
     """Every platform where this slug has a board, with tech jobs per country."""
     found = []
     for source in SOURCES.values():
+        if source.employer_of is not None:
+            continue  # a job site, not company boards
         time.sleep(DELAY)
         try:
             payload = source.fetch_board(client, slug)

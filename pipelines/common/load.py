@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import gzip
 import json
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -61,6 +62,15 @@ ON CONFLICT (source, source_id) DO UPDATE SET
     salary_source = EXCLUDED.salary_source,
     first_seen_at = LEAST(job_postings.first_seen_at, EXCLUDED.first_seen_at),
     last_seen_at = GREATEST(job_postings.last_seen_at, EXCLUDED.last_seen_at)
+"""
+
+CLOSE_UNSEEN = """
+WITH seen AS (
+    UPDATE companies SET last_fetched_at = GREATEST(last_fetched_at, %(ts)s)
+    WHERE ats = %(ats)s RETURNING id, last_fetched_at
+)
+UPDATE job_postings jp SET is_active = (jp.last_seen_at >= seen.last_fetched_at)
+FROM seen WHERE jp.company_id = seen.id
 """
 
 INSERT_SALARY = """
@@ -112,14 +122,28 @@ def _started_at(day: Path) -> datetime:
     return datetime.fromisoformat(manifest["started_at"])
 
 
-def load_company(
-    conn: psycopg.Connection, source: Source, path: Path, ts: datetime
-) -> tuple[int, int]:
-    with gzip.open(path, "rt", encoding="utf-8") as fh:
-        payload = json.load(fh)
-    jobs = payload.get("jobs", [])
-    slug = path.name.removesuffix(".json.gz")
+def read_day(source: Source, day: Path) -> Iterator[tuple[str, str, list[dict]]]:
+    """(company slug, company name, raw jobs) for each company in one day's snapshot.
+    Only boards that fetched successfully."""
+    manifest = json.loads((day / "_manifest.json").read_text(encoding="utf-8"))
+    by_employer: dict[str, tuple[str, dict[str, dict]]] = {}
+    for slug in sorted(manifest["ok"]):
+        with gzip.open(day / f"{slug}.json.gz", "rt", encoding="utf-8") as fh:
+            payload = json.load(fh)
+        jobs = payload.get("jobs", [])
+        if source.employer_of is None:
+            yield slug, source.company_name(payload, slug), jobs
+            continue
+        for job in jobs:  # searches overlap: keep each job once, under its employer
+            key, name = source.employer_of(job)
+            by_employer.setdefault(key, (name, {}))[1][source.to_posting(job).source_id] = job
+    for key, (name, jobs_by_id) in by_employer.items():
+        yield key, name, list(jobs_by_id.values())
 
+
+def load_company(
+    conn: psycopg.Connection, source: Source, slug: str, name: str, jobs: list[dict], ts: datetime
+) -> tuple[int, int]:
     # Translate first, outside the transaction: a bad record fails fast.
     postings = [source.to_posting(job) for job in jobs]
     places = [source.to_places(job) for job in jobs]
@@ -134,7 +158,7 @@ def load_company(
         company_id = conn.execute(
             UPSERT_COMPANY,
             {
-                "name": source.company_name(payload, slug),
+                "name": name,
                 "ats": source.name,
                 "slug": slug,
                 "ts": ts,
@@ -198,11 +222,15 @@ def run_load(conn: psycopg.Connection, source: Source, date: str | None = None) 
 def _load_day(conn: psycopg.Connection, source: Source, day: Path) -> tuple[int, int]:
     manifest = json.loads((day / "_manifest.json").read_text(encoding="utf-8"))
     ts = datetime.fromisoformat(manifest["started_at"])
-    # Only boards that fetched successfully; a failed fetch must not mark jobs inactive.
-    total = total_tech = 0
-    for slug in sorted(manifest["ok"]):
-        n, tech = load_company(conn, source, day / f"{slug}.json.gz", ts)
-        total, total_tech = total + n, total_tech + tech
-        print(f"[{source.name}] {slug:<16} {n:>5} jobs  {tech:>5} tech")
+    total = total_tech = companies = 0
+    for slug, name, jobs in read_day(source, day):
+        n, tech = load_company(conn, source, slug, name, jobs, ts)
+        total, total_tech, companies = total + n, total_tech + tech, companies + 1
+        if source.employer_of is None:
+            print(f"[{source.name}] {slug:<16} {n:>5} jobs  {tech:>5} tech")
+    if source.employer_of is not None and manifest["ok"] and not manifest["failed"]:
+        # An employer with no jobs today never came up above, so close its old ones here.
+        conn.execute(CLOSE_UNSEEN, {"ats": source.name, "ts": ts})
+        print(f"[{source.name}] {companies} employers")
     print(f"[{source.name}] loaded {day.name}: {total} jobs ({total_tech} tech)")
     return total, total_tech
