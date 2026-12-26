@@ -23,8 +23,3 @@ CREATE INDEX posting_skills_skill_idx ON posting_skills (skill_id);
 -- What kind of tech job, from the title (role_of in pipelines/common/roles.py). The
 -- same names as salary_predictions.role. NULL = not a tech job, or not loaded since.
 ALTER TABLE job_postings ADD COLUMN role TEXT;
-
--- How much experience the ad asks for (experience in pipelines/common/signals.py):
--- 'entry' = first job or at most 1 year, 'early' = up to 2 years. NULL = doesn't say.
-ALTER TABLE job_postings
-    ADD COLUMN experience TEXT CHECK (experience IN ('entry', 'early', 'experienced'));
