@@ -32,7 +32,6 @@ from pipelines.run import SOURCES
 
 LABELS = Path(__file__).with_name("skill_labels.json")
 LABEL_DAY = "2026-12-25"  # the snapshot the labelled ads come from
-EXTRACTS_ONLY = {"reed"}  # ~450 characters of each ad: not comparable with full text
 
 
 def tech_ads(day: str | None = None) -> list[dict]:
@@ -40,7 +39,7 @@ def tech_ads(day: str | None = None) -> list[dict]:
     ads = []
     for name, source in SOURCES.items():
         folder = snapshot_dir(source, day)
-        if name in EXTRACTS_ONLY or folder is None or not (folder / "_manifest.json").exists():
+        if not source.full_text or folder is None or not (folder / "_manifest.json").exists():
             continue
         for company, _, jobs in read_day(source, folder):
             postings = {p.source_id: p for p in map(source.to_posting, jobs) if p.is_tech}

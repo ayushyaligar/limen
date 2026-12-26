@@ -174,5 +174,6 @@ SOURCE = Source(
     to_places=to_places,
     company_name=lambda payload, slug: slug,
     employer_of=employer_of,
+    full_text=False,
     ready=lambda: bool(api_key()),
 )

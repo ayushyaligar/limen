@@ -11,6 +11,7 @@
 // Map styles live inline in this file, not in globals.css, so the map never
 // depends on a stylesheet reload.
 
+import Link from "next/link";
 import { memo, useEffect, useMemo, useState } from "react";
 
 import { BeforeYouChoose, NOTES_ID } from "@/components/BeforeYouChoose";
@@ -460,6 +461,14 @@ function CountryCard({
             >
               Read the warnings for {inSentence(stats.code, stats.name)}
             </a>
+          )}
+          {stats.in_v1 && (
+            <Link
+              href={`/skills?country=${stats.code}`}
+              className="mt-3 block text-sm font-medium text-found underline underline-offset-4 hover:text-paper"
+            >
+              What to learn for {inSentence(stats.code, stats.name)}
+            </Link>
           )}
         </>
       ) : (

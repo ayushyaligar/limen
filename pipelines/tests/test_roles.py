@@ -1,6 +1,6 @@
 import pytest
 
-from pipelines.common.roles import is_tech_title
+from pipelines.common.roles import is_tech_title, role_of
 
 
 @pytest.mark.parametrize(
@@ -31,3 +31,19 @@ def test_tech(title):
 )
 def test_not_tech(title):
     assert not is_tech_title(title)
+
+
+@pytest.mark.parametrize(
+    ("title", "role"),
+    [
+        ("Senior Software Engineer", "software"),
+        ("ML Platform Engineer", "machine-learning"),
+        ("Site Reliability Engineer", "infrastructure"),
+        ("Security Data Analyst", "data-analyst"),
+        ("Data Platform Engineer", "data"),
+        ("Product Manager, Data Platform", "product"),
+        ("Solutions Architect", "solutions"),
+    ],
+)
+def test_role_of(title, role):
+    assert role_of(title) == role

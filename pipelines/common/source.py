@@ -29,6 +29,9 @@ class Source:
     # Job sites that mix employers (Reed): one job -> (employer id, name). None means
     # each board belongs to one company.
     employer_of: Callable[[dict], tuple[str, str]] | None = None
+    # False = only a short extract of each ad (Reed), so its skills can't be compared
+    # with full descriptions and are not read.
+    full_text: bool = True
     # False = not set up on this machine (e.g. no API key), so skip it.
     ready: Callable[[], bool] = lambda: True
 

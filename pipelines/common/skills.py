@@ -29,6 +29,7 @@ DICTIONARY = Path(__file__).with_name("skills.txt")
 
 # company slug -> skills that are its own products
 OWN_PRODUCTS = {
+    "buildkite": {"Buildkite"},
     "celonis": {"Celonis"},
     "databricks": {"Databricks", "BI dashboards"},
     "datadog": {"Datadog", "Observability"},
@@ -59,6 +60,12 @@ _ASKS_AFTER = re.compile(
     r"^[^.;:]{0,25}\b(?:certif\w+|experience|skills|knowledge|is a plus)\b", re.I
 )
 _YOU = re.compile(r"\byou(?:r|.ll|.re|.ve)?\b", re.I)
+# Perks, investors and mission statements, whoever writes them
+_NOT_THE_JOB = re.compile(
+    r"\binvestors?\b.*\bvaluation\b|\bbenefits and resources\b|\bbuddy program|^our mission is|"
+    r"\bour mission is to\b",
+    re.I,
+)
 _ABOUT_US = re.compile(r"\b(?:we|we.re|we.ve|our|us)\b", re.I)
 _COLLEAGUES = re.compile(
     r"[ -](?:\w+ )?(?:engineers|scientists|researchers|teams?|developers|specialists|"
@@ -90,6 +97,7 @@ class Skill:
     category: str
     pattern: re.Pattern[str]
     needs_context: bool
+    is_topic: bool  # broad ("Distributed systems"), not a tool ("Docker")
     # Lower-case text that must appear for the pattern to have a chance. Checking this
     # first is ~10x faster than running every pattern. Empty = always run the pattern.
     hints: tuple[str, ...]
@@ -134,10 +142,11 @@ def dictionary() -> tuple[Skill, ...]:
         has_regex = any(s.startswith("/") for s in spellings)
         skills.append(
             Skill(
-                name=name.rstrip("*"),
+                name=name.rstrip("*~"),
                 category=category,
                 pattern=_compile(spellings),
                 needs_context=name.endswith("*"),
+                is_topic=name.endswith("~"),
                 hints=() if has_regex else tuple(s.strip('"').lower() for s in spellings),
             )
         )
@@ -210,31 +219,106 @@ def about_us_lines(ads: Collection[tuple[str, str]], company: str) -> frozenset[
     )
 
 
+def _is_about_the_job(line: str, about_us: Collection[str]) -> bool:
+    return bool(line) and not _NOT_THE_JOB.search(line) and _key(line) not in about_us
+
+
 def find_skills(
     title: str, text: str, company: str = "", about_us: Collection[str] = ()
 ) -> list[Mention]:
     """Each skill the ad asks for, once, with the words that show it."""
+    return read_ad(title, text, company, about_us)[0]
+
+
+def read_ad(
+    title: str, text: str, company: str = "", about_us: Collection[str] = ()
+) -> tuple[list[Mention], list[frozenset[str]]]:
+    """The skills an ad asks for, and its requirements: groups of tools where knowing
+    any one is enough. "Python, Java or Go, plus Docker" -> {Python, Java, Go}, {Docker}.
+    """
     own = OWN_PRODUCTS.get(company, set())
     lines = [title] + [
-        _URL.sub(" ", line) for line in text.split("\n") if line and _key(line) not in about_us
+        _URL.sub(" ", line) for line in text.split("\n") if _is_about_the_job(line, about_us)
     ]
     whole = "\n".join(lines)
     lower = whole.lower()
-    found: dict[str, Mention] = {}
+    first: dict[str, tuple[int, Mention]] = {}
+    tools: dict[int, list[tuple[int, int, str]]] = {}  # line number -> (start, end, tool)
     for skill in dictionary():
-        if skill.name in found or (skill.hints and not any(h in lower for h in skill.hints)):
+        if skill.hints and not any(h in lower for h in skill.hints):
             continue
         if not skill.pattern.search(whole):
             continue
         for i, line in enumerate(lines):
-            hit = next(
-                (m for m in skill.pattern.finditer(line) if _counts(skill, line, m, i == 0, own)),
-                None,
+            for m in skill.pattern.finditer(line):
+                if not _counts(skill, line, m, i == 0, own):
+                    continue
+                if skill.name not in first or i < first[skill.name][0]:
+                    first[skill.name] = (i, Mention(skill.name, m.group(), line))
+                if skill.is_topic:
+                    break  # only the first one matters
+                tools.setdefault(i, []).append((m.start(), m.end(), skill.name))
+    groups = [g for i, hits in sorted(tools.items()) for g in _groups(lines[i], sorted(hits))]
+    return [mention for _, mention in first.values()], _simplify(groups)
+
+
+# "Python, Java or Go" / "Java/Kotlin" / "such as Terraform, Ansible" / "Kafka or similar"
+_OR = re.compile(r"\bor\b|/", re.I)
+_EXAMPLES = re.compile(
+    r"(?:such as|\be\.?g\.?,?|for example|\blike|one of|"
+    r"one or more(?: of)?|at least one|any of|either)"
+    r"[^.;]{0,40}$",
+    re.I,
+)
+# The list may end in things we don't track: "SAP, Zuora, or similar", "Go, and/or Storm"
+_ENDS_IN_OR = re.compile(
+    r"^(?:,?\s*(?!and\b)[\w+#.-]+(?:[ -](?!and\b)[\w+#]+){0,2}){0,3}?[\s,)]*(?:and/or|or|etc)\b",
+    re.I,
+)
+_AND = re.compile(r"\band\b|&", re.I)
+# "PostgreSQL, Redis, and clouds such as AWS or GCP" is two lists
+_NEW_LIST = re.compile(r"[.;:]\s|[()]|^(?!.*\bor\b).*(?:such as|\blike\b|\be\.g|including)", re.I)
+_LIST_GAP = 30  # characters between two items of the same list
+
+
+def _groups(line: str, hits: list[tuple[int, int, str]]) -> list[frozenset[str]]:
+    """Split one line's tools into requirements."""
+    lists: list[list[tuple[int, int, str]]] = []
+    for hit in hits:
+        gap = line[lists[-1][-1][1] : hit[0]] if lists else ""
+        if lists and len(gap) <= _LIST_GAP and not _NEW_LIST.search(gap):
+            lists[-1].append(hit)
+        else:
+            lists.append([hit])
+    groups = []
+    for items in lists:
+        gaps = [line[a[1] : b[0]] for a, b in zip(items, items[1:], strict=False)]
+        all_of = any(_AND.search(g) for g in gaps)
+        examples = _EXAMPLES.search(line[: items[0][0]])
+        pick_one = (
+            len(items) > 1
+            and (
+                any(_OR.search(g) for g in gaps)
+                or (
+                    not all_of and line[: items[0][0]].rstrip().endswith("(")
+                )  # "clouds (AWS, GCP)"
+                or (examples and not (all_of and len(items) == 2))  # "such as Kafka and Kubernetes"
+                or (not all_of and _ENDS_IN_OR.search(line[items[-1][1] :]))
             )
-            if hit:
-                found[skill.name] = Mention(skill.name, hit.group(), line)
-                break
-    return list(found.values())
+        )
+        names = [name for *_, name in items]
+        groups += [frozenset(names)] if pick_one else [frozenset([n]) for n in names]
+    return groups
+
+
+def _simplify(groups: list[frozenset[str]]) -> list[frozenset[str]]:
+    """Drop requirements another one already covers, so each tool is in at most one.
+    If Python is needed anyway, "Python or Java" asks for nothing more."""
+    kept: list[frozenset[str]] = []
+    for group in sorted(groups, key=len):  # stable: same-sized groups stay in ad order
+        if not any(group & other for other in kept):
+            kept.append(group)
+    return kept
 
 
 def _counts(skill: Skill, line: str, m: re.Match, is_title: bool, own: set[str]) -> bool:

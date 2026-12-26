@@ -1,6 +1,6 @@
 import pytest
 
-from pipelines.common.signals import is_restricted, read_signals, visa_offer
+from pipelines.common.signals import experience, is_restricted, read_signals, visa_offer
 
 
 @pytest.mark.parametrize(
@@ -51,3 +51,25 @@ def test_restricted(text, expected):
 def test_entry_level():
     assert read_signals("Junior Data Analyst", "").is_entry_level
     assert not read_signals("Internal Tools Engineer", "").is_entry_level
+
+
+@pytest.mark.parametrize(
+    ("title", "text", "expected"),
+    [
+        ("Software Engineer Intern", "", "entry"),
+        ("Software Engineer", "0-2 years of experience", "entry"),
+        ("Software Engineer", "1-3 years of software engineering experience", "entry"),
+        ("Software Engineer", "2+ years of experience", "early"),
+        ("Software Engineer", "At least three years of engineering experience", "experienced"),
+        # The strictest line decides.
+        ("Software Engineer", "5+ years of experience\n1+ years working with Go", "experienced"),
+        ("Senior Engineer", "1+ years of experience", "experienced"),
+        ("Engineering Manager", "1+ years of management experience", "experienced"),
+        ("Associate Product Manager", "0-1 years of experience", "entry"),
+        ("Software Engineer", "Experience with Python", None),
+        ("Software Engineer", "Our company was founded 2 years ago", None),
+    ],
+)
+def test_experience(title, text, expected):
+    assert experience(title, text) == expected
+    assert read_signals(title, text).is_entry_level is (expected == "entry")

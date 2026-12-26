@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from pipelines.common.skills import about_us_lines, dictionary, find_skills
+from pipelines.common.skills import about_us_lines, dictionary, find_skills, read_ad
 from pipelines.profile_skills import LABELS
 
 
@@ -41,6 +41,8 @@ def test_names(text, expected):
         "You excel at teamwork",
         "Read https://github.com/python/java before you apply",
         "Lead distributed teams across time zones",
+        "Backed by top investors, and SAP's recent investment, at a $5bn valuation",
+        "Mentor and buddy program for in-house networking",
     ],
 )
 def test_ordinary_words_are_not_skills(text):
@@ -109,3 +111,38 @@ def test_dictionary_is_well_formed():
     assert all(s.category and s.name for s in dictionary())
     # An empty spelling would match everywhere.
     assert not [s.name for s in dictionary() if s.pattern.search(" , ")]
+
+
+def requirements(text: str) -> set[frozenset[str]]:
+    return set(read_ad("Engineer", text)[1])
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Python, Java or Go", ["Python|Java|Go"]),
+        ("Kotlin/Java", ["Kotlin|Java"]),
+        ("Python, Java and Go", ["Python", "Java", "Go"]),
+        ("Cloud platforms (AWS, GCP, Azure)", ["AWS|GCP|Azure"]),
+        ("ERP software such as SAP, Workday, Zuora, or similar", ["SAP|Workday"]),
+        ("Technologies such as Kafka and Kubernetes", ["Kafka", "Kubernetes"]),
+        ("Orchestration (Airflow or similar), warehouses (Snowflake)", ["Airflow", "Snowflake"]),
+        (
+            "PostgreSQL, Redis, and clouds such as AWS or GCP",
+            ["PostgreSQL", "Redis", "AWS|GCP"],
+        ),
+        # Python is needed anyway, so "Python or Java" asks for nothing more.
+        ("Strong Python.\nPython or Java", ["Python"]),
+        ("Docker and distributed systems", ["Docker"]),  # topics are not requirements
+    ],
+)
+def test_requirements(text, expected):
+    assert requirements(text) == {frozenset(e.split("|")) for e in expected}
+
+
+def test_every_requirement_tool_is_a_mention_and_in_one_group():
+    text = "Python, Java or Go\nJava or Kotlin\nAWS, GCP or Azure\nTerraform and Docker"
+    mentions, groups = read_ad("Engineer", text)
+    tools = [t for g in groups for t in g]
+    assert len(tools) == len(set(tools))
+    assert set(tools) <= {m.skill for m in mentions}

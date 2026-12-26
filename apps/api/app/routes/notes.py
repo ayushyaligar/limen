@@ -108,18 +108,16 @@ def build_notes(f: Facts) -> list[Note]:
             add(
                 "entry_level",
                 "No first jobs right now",
-                f"None of the {f.openings:,} openings here are internships or new-grad roles.",
+                f"None of the {f.openings:,} openings here are for interns, new "
+                "graduates or people with up to a year of experience.",
             )
         elif f.entry_level / f.openings < 0.10:
             add(
                 "entry_level",
                 "Very few first jobs",
                 f"Only {f.entry_level:,} of the {f.openings:,} openings here "
-                + (
-                    "is an internship or new-grad role."
-                    if f.entry_level == 1
-                    else "are internships or new-grad roles."
-                ),
+                + ("is" if f.entry_level == 1 else "are")
+                + " for interns, new graduates or people with up to a year of experience.",
             )
         silent = f.openings - f.visa_yes - f.visa_no
         if f.visa_yes == f.visa_no == 0:

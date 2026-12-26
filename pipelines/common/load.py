@@ -20,8 +20,11 @@ from pathlib import Path
 import psycopg
 
 from pipelines.common.fetch import raw_dir
+from pipelines.common.model import Posting
 from pipelines.common.pay import extract_pays
+from pipelines.common.roles import role_of
 from pipelines.common.signals import read_signals
+from pipelines.common.skills import about_us_lines, dictionary, read_ad
 from pipelines.common.source import Source
 
 UPSERT_COMPANY = """
@@ -38,14 +41,15 @@ INSERT INTO job_postings (
     source, source_id, company_id, raw_title, department, raw_location, url,
     description_text, first_published_at, source_updated_at, is_tech,
     salary_min, salary_max, salary_currency, salary_period, salary_source,
-    is_entry_level, visa, visa_country, is_restricted, is_course_ad,
+    experience, is_entry_level, visa, visa_country, is_restricted, is_course_ad, role,
     first_seen_at, last_seen_at
 ) VALUES (
     %(source)s, %(source_id)s, %(company_id)s, %(raw_title)s, %(department)s,
     %(raw_location)s, %(url)s, %(description_text)s, %(first_published_at)s,
     %(source_updated_at)s, %(is_tech)s,
     %(salary_min)s, %(salary_max)s, %(salary_currency)s, %(salary_period)s, %(salary_source)s,
-    %(is_entry_level)s, %(visa)s, %(visa_country)s, %(is_restricted)s, %(is_course_ad)s,
+    %(experience)s, %(is_entry_level)s, %(visa)s, %(visa_country)s, %(is_restricted)s,
+    %(is_course_ad)s, %(role)s,
     %(ts)s, %(ts)s
 )
 ON CONFLICT (source, source_id) DO UPDATE SET
@@ -63,11 +67,13 @@ ON CONFLICT (source, source_id) DO UPDATE SET
     salary_currency = EXCLUDED.salary_currency,
     salary_period = EXCLUDED.salary_period,
     salary_source = EXCLUDED.salary_source,
+    experience = EXCLUDED.experience,
     is_entry_level = EXCLUDED.is_entry_level,
     visa = EXCLUDED.visa,
     visa_country = EXCLUDED.visa_country,
     is_restricted = EXCLUDED.is_restricted,
     is_course_ad = EXCLUDED.is_course_ad,
+    role = EXCLUDED.role,
     first_seen_at = LEAST(job_postings.first_seen_at, EXCLUDED.first_seen_at),
     last_seen_at = GREATEST(job_postings.last_seen_at, EXCLUDED.last_seen_at)
 """
@@ -89,6 +95,16 @@ INSERT INTO posting_salaries (
     %(posting_id)s, %(position)s, %(country_code)s, %(low)s, %(high)s, %(currency)s,
     %(period)s, %(period_is_inferred)s, %(kind)s, %(origin)s, NULLIF(%(label)s, '')
 )
+"""
+
+INSERT_SKILL = """
+INSERT INTO posting_skills (posting_id, skill_id, requirement, words)
+VALUES (%(posting_id)s, %(skill_id)s, %(requirement)s, %(words)s)
+"""
+
+UPSERT_SKILL = """
+INSERT INTO skills (name, category, is_topic) VALUES (%s, %s, %s)
+ON CONFLICT (name) DO UPDATE SET category = EXCLUDED.category, is_topic = EXCLUDED.is_topic
 """
 
 # Active = seen in the company's most recent snapshot.
@@ -149,6 +165,35 @@ def read_day(source: Source, day: Path) -> Iterator[tuple[str, str, list[dict]]]
         yield key, name, list(jobs_by_id.values())
 
 
+def sync_skills(conn: psycopg.Connection) -> None:
+    """Make the skills table match skills.txt. Ids stay the same for skills that stay."""
+    with conn.transaction(), conn.cursor() as cur:
+        cur.executemany(UPSERT_SKILL, [(s.name, s.category, s.is_topic) for s in dictionary()])
+        cur.execute("DELETE FROM skills WHERE name <> ALL(%s)", ([s.name for s in dictionary()],))
+
+
+def skill_rows(postings: list[Posting], company: str) -> list[dict]:
+    """One row per skill a tech ad asks for. Tools that can stand in for each other
+    ("Python, Java or Go") share a requirement number; NULL = a topic, or a tool that
+    another requirement already covers."""
+    tech = [p for p in postings if p.is_tech]
+    about = about_us_lines([(p.raw_title, p.description_text) for p in tech], company)
+    rows = []
+    for p in tech:
+        mentions, requirements = read_ad(p.raw_title, p.description_text, company, about)
+        number = {name: i for i, group in enumerate(requirements) for name in group}
+        rows += [
+            {
+                "source_id": p.source_id,
+                "skill": m.skill,
+                "requirement": number.get(m.skill),
+                "words": m.words,
+            }
+            for m in mentions
+        ]
+    return rows
+
+
 def load_company(
     conn: psycopg.Connection, source: Source, slug: str, name: str, jobs: list[dict], ts: datetime
 ) -> tuple[int, int]:
@@ -161,6 +206,8 @@ def load_company(
     ]
     # A board can list the same job twice; keep the last copy.
     unique = {p.source_id: (p, pl, py) for p, pl, py in zip(postings, places, pays, strict=True)}
+
+    skills = skill_rows([p for p, *_ in unique.values()], slug) if source.full_text else []
 
     with conn.transaction():
         company_id = conn.execute(
@@ -180,6 +227,7 @@ def load_company(
                     {
                         **p.__dict__,
                         **read_signals(p.raw_title, p.description_text).__dict__,
+                        "role": role_of(p.raw_title) if p.is_tech else None,
                         "company_id": company_id,
                         "ts": ts,
                     }
@@ -220,6 +268,22 @@ def load_company(
                     for i, pay in enumerate(pays_)
                 ],
             )
+            # And so are skills.
+            cur.execute(
+                "DELETE FROM posting_skills WHERE posting_id = ANY(%s)", (list(ids.values()),)
+            )
+            skill_ids = dict(cur.execute("SELECT name, id FROM skills").fetchall())
+            cur.executemany(
+                INSERT_SKILL,
+                [
+                    {
+                        **row,
+                        "posting_id": ids[row["source_id"]],
+                        "skill_id": skill_ids[row["skill"]],
+                    }
+                    for row in skills
+                ],
+            )
         conn.execute(REFRESH_ACTIVE, {"company_id": company_id})
     return len(unique), sum(p.is_tech for p, *_ in unique.values())
 
@@ -232,6 +296,7 @@ def run_load(conn: psycopg.Connection, source: Source, date: str | None = None) 
     if not days:
         print(f"[{source.name}] no snapshot to load")
         return 0, 0
+    sync_skills(conn)
     return [_load_day(conn, source, day) for day in days][-1]
 
 

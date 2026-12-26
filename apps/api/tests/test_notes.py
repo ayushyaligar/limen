@@ -25,7 +25,7 @@ def test_uk_notes_in_order_of_importance():
 
 def test_wording_at_the_edges():
     assert notes(entry_level=0)["entry_level"].title == "No first jobs right now"
-    assert "Only 1 of the 400 openings here is an" in notes(entry_level=1)["entry_level"].detail
+    assert "Only 1 of the 400 openings here is for" in notes(entry_level=1)["entry_level"].detail
     assert "entry_level" not in notes(entry_level=80)
     assert notes(visa_yes=0, visa_no=0)["visa"].detail.startswith("None of the ads say")
     assert notes(visa_yes=0)["visa"].detail.startswith("None say they can sponsor")

@@ -16,7 +16,7 @@ import re
 import numpy as np
 
 from ml.training.data import Salaries
-from pipelines.common.roles import INTERN, NEW_GRAD
+from pipelines.common.roles import FIELDS, INTERN, NEW_GRAD
 
 # "Product Manager" manages a product, not people.
 _NOT_PEOPLE = r"(?:product|program|project|account|success|platform|partner|delivery|marketing)"
@@ -31,20 +31,6 @@ LEVELS = [
     ("staff", r"\bstaff\b"),
     ("senior", r"\bsenior\b|\bsr\b"),
     ("lead", r"\blead\b"),
-]
-FIELDS = [
-    ("machine learning", r"machine learning|\bml\b|deep learning|(?:applied|research) scientist"),
-    ("data", r"\bdata (?:scien\w+|engineer\w*|platform)|analytics engineer"),
-    ("analyst", r"\banalyst\b"),
-    ("security", r"security|\bsecops\b|privacy"),
-    (
-        "infrastructure",
-        r"infrastructure|reliability|\bsre\b|platform|devops|distributed|kubernetes",
-    ),
-    ("customer-facing", r"solutions?\b|forward[- ]deployed|\bfde\b|pre-?sales|services|customer"),
-    ("testing", r"\bqa\b|\bsdet\b|\btest(?:er|ing)?\b|quality"),
-    ("support / IT", r"support|\bit\b|\bav\b|technician|help ?desk"),
-    ("product manager", r"product manage"),
 ]
 OTHER_COUNTRIES = ("CA",)
 

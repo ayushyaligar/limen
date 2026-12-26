@@ -7,6 +7,8 @@
 #   /regex/     a regular expression, any case
 #   Name*       an ordinary word or a single letter: counts only next to
 #               programming words or other skills ("Go, Java", never "go fast")
+#   Name~       a broad topic, not a tool you can sit down and learn next. Shown
+#               apart from the tools, and never suggested as the next step
 #
 # After changing this file, run:  python -m pipelines.profile_skills
 
@@ -69,7 +71,7 @@ Hibernate: "Hibernate"
 Laravel: laravel
 GraphQL: graphql
 gRPC: grpc
-REST APIs: /well-designed APIs/; /REST(?:ful)?[ -](?:web )?(?:APIs?|services?|endpoints?|interfaces?)/; "REST"; "RESTful"; /API (?:design|development|architecture)/; /(?:design|build|develop|designing|building|developing)(?:ing)? (?:[\w-]+[ ,]+(?:and )?){0,4}APIs/
+REST APIs~: /well-designed APIs/; /REST(?:ful)?[ -](?:web )?(?:APIs?|services?|endpoints?|interfaces?)/; "REST"; "RESTful"; /API (?:design|development|architecture)/; /(?:design|build|develop|designing|building|developing)(?:ing)? (?:[\w-]+[ ,]+(?:and )?){0,4}APIs/
 WebSocket: websocket; websockets
 WebRTC: webrtc
 WebAssembly: webassembly; wasm
@@ -77,7 +79,7 @@ iOS: "iOS"
 Android: android
 Jetpack Compose: jetpack compose
 Flutter: flutter
-Accessibility: wcag; web accessibility; a11y; accessibility standards
+Accessibility~: wcag; web accessibility; a11y; accessibility standards
 Vitest: vitest
 Zod: "Zod"
 Prisma: /(?-i:Prisma)(?! (?:access|cloud|sase))/
@@ -99,8 +101,8 @@ ClickHouse: clickhouse
 Neo4j: neo4j
 JanusGraph: janusgraph
 TigerGraph: tigergraph
-NoSQL: nosql; /non-relational (?:databases?|data ?stores?)/
-Vector databases: vector database; vector databases; vector db; vector dbs; vector store; vector stores; pgvector; vector search
+NoSQL~: nosql; /non-relational (?:databases?|data ?stores?)/
+Vector databases~: vector database; vector databases; vector db; vector dbs; vector store; vector stores; pgvector; vector search
 Pinecone: pinecone
 Weaviate: weaviate
 Supabase: supabase
@@ -134,31 +136,31 @@ Fivetran: fivetran
 Tableau: tableau
 Power BI: power bi; powerbi
 Looker: looker
-BI dashboards: /(?:BI|business intelligence)(?: \w+)? ?(?:tools?|tooling|dashboards?|or dashboard|platforms?|reporting)/; /building dashboards/
+BI dashboards~: /(?:BI|business intelligence)(?: \w+)? ?(?:tools?|tooling|dashboards?|or dashboard|platforms?|reporting)/; /building dashboards/
 Excel: microsoft excel; ms excel; /(?-i:Excel)(?= ?(?:,|\/|\)|skills|models?|and (?:Finance|Google|SQL|PowerPoint)))/; /(?<=[,\/] )(?-i:Excel)\b/
-Data pipelines: /data[- ](?:\w+ )?pipelines?/; etl; elt; etl/elt; /pipelines? (?:for|to) (?:\w+ ){0,3}data/; data ingestion
-Data modeling: /data[- ]model(?:l)?ing/
-Data warehousing: /data ware ?hous(?:e|es|ing)/; lakehouse; data lakehouse
-Stream processing: /stream(?:ing)?[- ](?:data )?process(?:ing)?/; /(?:event|data|real[- ]?time)[- ]streaming/; /streaming (?:pipelines?|data|systems?|technolog\w+|platforms?|architectures?)/; /process(?:es|ing)? stream data/; /streaming data/; spark streaming; kafka streams
+Data pipelines~: /data[- ](?:\w+ )?pipelines?/; etl; elt; etl/elt; /pipelines? (?:for|to) (?:\w+ ){0,3}data/; data ingestion
+Data modeling~: /data[- ]model(?:l)?ing/
+Data warehousing~: /data ware ?hous(?:e|es|ing)/; lakehouse; data lakehouse
+Stream processing~: /stream(?:ing)?[- ](?:data )?process(?:ing)?/; /(?:event|data|real[- ]?time)[- ]streaming/; /streaming (?:pipelines?|data|systems?|technolog\w+|platforms?|architectures?)/; /process(?:es|ing)? stream data/; /streaming data/; spark streaming; kafka streams
 pandas: "pandas"; "Pandas"
 NumPy: numpy
 Celonis: celonis; process mining
-Statistics: /statistical (?:method|model|analys|inference|technique|test|concept|learning|knowledge)\w*/; "Statistics"; statistics; hypothesis testing
-A/B testing: /A\/?B[- \/]?(?:n )?(?:test|experiment)\w*/; split testing
-Causal inference: causal inference
-Forecasting: /(?:time[- ]series|demand|statistical|build your own) forecast\w*/; /forecasting (?:model|method|technique|efforts)\w*/; /(?:and|,) forecasting\b(?! a)/; /time[- ]series (?:analysis|model\w*|method\w*)/
+Statistics~: /statistical (?:method|model|analys|inference|technique|test|concept|learning|knowledge)\w*/; "Statistics"; statistics; hypothesis testing
+A/B testing~: /A\/?B[- \/]?(?:n )?(?:test|experiment)\w*/; split testing
+Causal inference~: causal inference
+Forecasting~: /(?:time[- ]series|demand|statistical|build your own) forecast\w*/; /forecasting (?:model|method|technique|efforts)\w*/; /(?:and|,) forecasting\b(?! a)/; /time[- ]series (?:analysis|model\w*|method\w*)/
 
 [AI and machine learning]
-Machine learning: machine learning; machine-learning; "ML"; "AI/ML"; "ML/AI"; "XGBoost"; scikit-learn; sklearn
-Deep learning: deep learning; neural network; neural networks; deep neural
-Computer vision: computer vision
-NLP: "NLP"; natural language processing
-LLMs: llm; llms; large language model; large language models; "LLM-based"; "LLM-powered"; llm/agent
-RAG: "RAG"; retrieval-augmented generation; retrieval augmented generation
-AI agents: /(?:AI|LLM|autonomous|custom)[- ]agents?/; multi-agent; /agentic (?:systems?|AI|workflows?|applications?|architectures?|frameworks?|orchestration|platforms?|solutions?|pipelines?)/; /agent (?:frameworks?|orchestration|development|platforms?|SDK)/
-Prompt engineering: prompt engineering; context engineering; prompt design
+Machine learning~: machine learning; machine-learning; "ML"; "AI/ML"; "ML/AI"; "XGBoost"; scikit-learn; sklearn
+Deep learning~: deep learning; neural network; neural networks; deep neural
+Computer vision~: computer vision
+NLP~: "NLP"; natural language processing
+LLMs~: llm; llms; large language model; large language models; "LLM-based"; "LLM-powered"; llm/agent
+RAG~: "RAG"; retrieval-augmented generation; retrieval augmented generation
+AI agents~: /(?:AI|LLM|autonomous|custom)[- ]agents?/; multi-agent; /agentic (?:systems?|AI|workflows?|applications?|architectures?|frameworks?|orchestration|platforms?|solutions?|pipelines?)/; /agent (?:frameworks?|orchestration|development|platforms?|SDK)/
+Prompt engineering~: prompt engineering; context engineering; prompt design
 MCP: "MCP"; model context protocol; "MCPs"
-AI coding tools: "Cursor"; claude code; "Codex"; github copilot; /AI[- ](?:assisted |powered |native |enabled |driven )?(?:coding|software development|development|engineering|programming) (?:tool|assistant|agent|practice|workflow|platform)\w*/; /AI[- ](?:assisted|augmented|driven|native|powered) (?:software )?(?:coding|development|engineering|programming|scripting)\b/; /coding agents?/; /AI-powered developer tools/; /agentic (?:coding|engineering|development|tools?)/; /(?:use|using|used|leverag\w+|utili[sz]\w+) (?:of )?(?:modern )?(?:AI|artificial intelligence)(?: tool\w*| assistants?)? (?:in your (?:\w+ )?(?:work|engineering|development)|to (?:accelerate|write|speed up) (?:your |software )?(?:\w+ )?(?:work|development|engineering|code|coding|delivery))/; /AI tool(?:s|ing) (?:in your engineering|fluently|adoption)/
+AI coding tools~: "Cursor"; claude code; "Codex"; github copilot; /AI[- ](?:assisted |powered |native |enabled |driven )?(?:coding|software development|development|engineering|programming) (?:tool|assistant|agent|practice|workflow|platform)\w*/; /AI[- ](?:assisted|augmented|driven|native|powered) (?:software )?(?:coding|development|engineering|programming|scripting)\b/; /coding agents?/; /AI-powered developer tools/; /agentic (?:coding|engineering|development|tools?)/; /(?:use|using|used|leverag\w+|utili[sz]\w+) (?:of )?(?:modern )?(?:AI|artificial intelligence)(?: tool\w*| assistants?)? (?:in your (?:\w+ )?(?:work|engineering|development)|to (?:accelerate|write|speed up) (?:your |software )?(?:\w+ )?(?:work|development|engineering|code|coding|delivery))/; /AI tool(?:s|ing) (?:in your engineering|fluently|adoption)/
 PyTorch: pytorch
 TensorFlow: tensorflow
 JAX: "JAX"
@@ -170,7 +172,7 @@ LangChain: langchain
 LangGraph: langgraph
 LlamaIndex: llamaindex
 Google ADK: google adk
-MLOps: mlops; llmops; /model (?:serving|registr\w+)/; ml infrastructure
+MLOps~: mlops; llmops; /model (?:serving|registr\w+)/; ml infrastructure
 MLflow: mlflow
 Weights & Biases: wandb; weights & biases; weights and biases
 Kubeflow: kubeflow
@@ -179,9 +181,9 @@ Vertex AI: vertex ai
 Ray*: "Ray"
 Ray: ray data; ray serve
 vLLM: vllm
-Reinforcement learning: reinforcement learning; rlhf
-Recommender systems: /recommend(?:ation|er)s?[- ](?:systems?|engines?|models?|algorithms?)/; /recommendations?,? (?:personali[sz]ation|and personali[sz]ation|ranking)/; /ranking(?:,| and) recommendation\w*/
-Information retrieval: information retrieval; search relevance; semantic search; /ranking (?:systems?|models?)/
+Reinforcement learning~: reinforcement learning; rlhf
+Recommender systems~: /recommend(?:ation|er)s?[- ](?:systems?|engines?|models?|algorithms?)/; /recommendations?,? (?:personali[sz]ation|and personali[sz]ation|ranking)/; /ranking(?:,| and) recommendation\w*/
+Information retrieval~: information retrieval; search relevance; semantic search; /ranking (?:systems?|models?)/
 Pydantic: pydantic
 CUDA: "CUDA"
 TensorRT: tensorrt
@@ -205,8 +207,8 @@ Helm: "Helm"
 Argo CD: argocd; argo cd; "Argo"
 Istio: istio
 Envoy: "Envoy"
-Infrastructure as code: infrastructure as code; infrastructure-as-code; "IaC"; terraform; pulumi; cloudformation
-CI/CD: ci/cd; ci / cd; cicd; /continuous (?:integration|delivery|deployment)/; "CI"
+Infrastructure as code~: infrastructure as code; infrastructure-as-code; "IaC"; terraform; pulumi; cloudformation
+CI/CD~: ci/cd; ci / cd; cicd; /continuous (?:integration|delivery|deployment)/; "CI"
 Jenkins: jenkins
 GitHub Actions: github actions
 CircleCI: circleci
@@ -216,9 +218,9 @@ Git: "Git"; "git"; git-based; /(?:source|version) control/; /github(?! (?:action
 Bazel: bazel
 Gradle: gradle
 Maven: "Maven"
-DevOps: devops; /devsecops(?! platform)/
+DevOps~: devops; /devsecops(?! platform)/
 Linux: linux; unix; ubuntu
-Observability: observability; prometheus; grafana; opentelemetry; datadog; new relic; /monitoring(?:,| and|\/) alerting/
+Observability~: observability; prometheus; grafana; opentelemetry; datadog; new relic; /monitoring(?:,| and|\/) alerting/
 Prometheus: prometheus
 Grafana: grafana
 OpenTelemetry: opentelemetry; otel
@@ -226,26 +228,26 @@ Datadog: datadog
 Splunk: splunk
 New Relic: new relic
 Dynatrace: dynatrace
-Site reliability: site reliability; "SRE"; "SREs"; "SLO"; "SLOs"; "SLIs"; slos/slis; slis/slos
-Serverless: serverless
+Site reliability~: site reliability; "SRE"; "SREs"; "SLO"; "SLOs"; "SLIs"; slos/slis; slis/slos
+Serverless~: serverless
 Temporal*: "Temporal"
 Opsgenie: opsgenie
 PagerDuty: pagerduty
 
 [Software engineering]
-Distributed systems: /distributed[- ](?:data |storage |backend |software |cloud |service |database |compute )?(?:systems?|architectures?|computing|services|applications?)/; /distributed-systems/; /data distributed systems/
-Microservices: microservices; microservice; micro-services
-Event-driven architecture: /event[- ](?:driven|based|sourc\w+)/
-Domain-driven design: domain-driven design; domain driven design
-Data structures & algorithms: data structures; algorithms and data structures
-Test automation: /test(?:ing)?[- ]automation/; /automated test\w*/; /(?:unit|integration|end-to-end|e2e|regression|screenshot) test(?:s|ing)/; playwright; cypress; selenium; junit; pytest; test-driven development; tdd
+Distributed systems~: /distributed[- ](?:data |storage |backend |software |cloud |service |database |compute )?(?:systems?|architectures?|computing|services|applications?)/; /distributed-systems/; /data distributed systems/
+Microservices~: microservices; microservice; micro-services
+Event-driven architecture~: /event[- ](?:driven|based|sourc\w+)/
+Domain-driven design~: domain-driven design; domain driven design
+Data structures & algorithms~: data structures; algorithms and data structures
+Test automation~: /test(?:ing)?[- ]automation/; /automated test\w*/; /(?:unit|integration|end-to-end|e2e|regression|screenshot) test(?:s|ing)/; playwright; cypress; selenium; junit; pytest; test-driven development; tdd
 Playwright: playwright
 Selenium: selenium
-Agile: "Agile"; /agile (?:method|development|environment|practice|software|process|framework)\w*/; "Scrum"; "Kanban"
+Agile~: "Agile"; /agile (?:method|development|environment|practice|software|process|framework)\w*/; "Scrum"; "Kanban"
 Jira: jira
 Confluence: "Confluence"
-Embedded systems: /embedded (?:systems?|software|linux|C\b|firmware|development|engineer\w*)/; firmware; rtos
-Robotics: robotics; robotic manipulation
+Embedded systems~: /embedded (?:systems?|software|linux|C\b|firmware|development|engineer\w*)/; firmware; rtos
+Robotics~: robotics; robotic manipulation
 ROS: "ROS"; "ROS2"; "ROS 2"
 CAD: solidworks; autocad; /(?-i:CAD)(?= (?:software|tools?|models?|design|or BIM))/
 NVIDIA Jetson: jetson
@@ -255,16 +257,16 @@ GStreamer: gstreamer
 Isaac Sim: isaac sim; isaac ros; "Isaac"
 MuJoCo: mujoco
 SysML: sysml
-MBSE: mbse; model based systems engineering; model-based systems engineering
+MBSE~: mbse; model based systems engineering; model-based systems engineering
 Cameo MagicDraw: magicdraw; cameo
 RxJava: rxjava
 Dagger: /(?-i:Dagger)(?: 2)?/
 
 [Networking and security]
-Networking: /tcp\/?(?:ip|udp)/; "BGP"; "DNS"; "DHCP"; "VPN"; "VPNs"; /(?<!social )(?<!professional )networking(?! (?:event|opportunit|session)\w*)/; /network (?:engineering|protocols?|architectures?|design|security|infrastructure|troubleshooting|automation)/; /(?:routing|network) protocols?/
-Cybersecurity: cybersecurity; cyber security; information security; infosec; application security; appsec; cloud security; network security; security engineering; penetration testing; pentesting; owasp; siem; detection engineering; security operations; vulnerability management
-IAM: "IAM"; identity and access management; oauth; oauth2; "OIDC"; openid; openid connect; saml; scim; "SSO"; single sign-on; "JWT"; "JWTs"; /authentication (?:and|&) authori[sz]ation/
-Threat modeling: /threat[- ]model(?:l)?ing/
+Networking~: /tcp\/?(?:ip|udp)/; "BGP"; "DNS"; "DHCP"; "VPN"; "VPNs"; /(?<!social )(?<!professional )networking(?! (?:event|opportunit|session)\w*)/; /network (?:engineering|protocols?|architectures?|design|security|infrastructure|troubleshooting|automation)/; /(?:routing|network) protocols?/
+Cybersecurity~: cybersecurity; cyber security; information security; infosec; application security; appsec; cloud security; network security; security engineering; penetration testing; pentesting; owasp; siem; detection engineering; security operations; vulnerability management
+IAM~: "IAM"; identity and access management; oauth; oauth2; "OIDC"; openid; openid connect; saml; scim; "SSO"; single sign-on; "JWT"; "JWTs"; /authentication (?:and|&) authori[sz]ation/
+Threat modeling~: /threat[- ]model(?:l)?ing/
 Active Directory: active directory; /(?-i:AD)(?!-)/; entra; entra id
 LDAP: "LDAP"
 Kerberos: kerberos
